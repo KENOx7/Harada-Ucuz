@@ -1,9 +1,7 @@
-import { z } from "zod";
+import type { z } from "zod";
+import { registerSchema } from "./auth.schema.js";
 
-export const adminSeedSchema = z.object({
-  email: z.string().trim().toLowerCase().pipe(z.email()),
-  // bcrypt yalnız ilk 72 baytı oxuyur.
-  password: z.string().min(8).max(72),
-});
+// ADMIN üçün email və parol qaydaları register ilə eynidir.
+export const adminSeedSchema = registerSchema;
 
 export type AdminSeedInput = z.infer<typeof adminSeedSchema>;
