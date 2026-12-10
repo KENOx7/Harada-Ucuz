@@ -2,6 +2,8 @@
 
 Azərbaycan supermarketlərində məhsul qiymətlərini, endirimləri, qiymət tarixçəsini və bütöv səbəti müqayisə edən REST API.
 
+**Canlı API:** https://serfeli-sebet-api.onrender.com/docs (pulsuz planda ilk sorğu ~1 dəqiqə çəkə bilər)
+
 **Texnologiyalar:** Node.js 22, Express 5, TypeScript, PostgreSQL, Prisma 7, Zod 4, JWT, Vitest + Supertest.
 
 ## Məlumat haqqında vacib qeyd
@@ -93,7 +95,6 @@ Swagger-də (`/docs`) sıra ilə:
 
 - Avtomatik məhsul uyğunlaşdırma (GTIN / ad + ölçü) — hazırda ADMIN əl ilə uyğunlaşdırır.
 - Market adapterləri və `POST /admin/stores/:id/import`.
-- Canlı deploy (Render).
 
 ## Struktur
 
