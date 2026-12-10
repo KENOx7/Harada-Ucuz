@@ -1,6 +1,8 @@
 import cors from "cors";
 import express from "express";
 import helmet from "helmet";
+import swaggerUi from "swagger-ui-express";
+import { openApiDocument } from "./docs/openapi.js";
 import { env } from "./lib/env.js";
 import { prisma } from "./lib/prisma.js";
 import { errorHandler, notFoundHandler } from "./middleware/error-handler.js";
@@ -22,6 +24,8 @@ app.get("/health", async (_req, res) => {
   await prisma.$queryRaw`SELECT 1`;
   res.json({ status: "ok" });
 });
+
+app.use("/docs", swaggerUi.serve, swaggerUi.setup(openApiDocument));
 
 app.use("/auth", authRouter);
 app.use("/stores", storeRouter);

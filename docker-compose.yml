@@ -1,4 +1,4 @@
-# Yalnız lokal inkişaf üçün PostgreSQL. Parol real deyil.
+# Yalnız lokal istifadə üçün. Baza parolu real deyil.
 services:
   db:
     image: postgres:17
@@ -11,6 +11,27 @@ services:
     volumes:
       - db-data:/var/lib/postgresql/data
       - ./docker/create-test-db.sql:/docker-entrypoint-initdb.d/create-test-db.sql:ro
+    healthcheck:
+      # -h localhost: ilkin quraşdırma bitənə qədər "hazır" saymır.
+      test: ["CMD", "pg_isready", "-h", "localhost", "-U", "postgres", "-d", "serfeli_sebet"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  api:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://postgres:postgres@db:5432/serfeli_sebet
+      # .env faylından oxunur.
+      JWT_SECRET: ${JWT_SECRET:?.env faylında JWT_SECRET yaz}
+      DATA_MODE: ${DATA_MODE:-live}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+    ports:
+      - "3000:3000"
 
 volumes:
   db-data:
