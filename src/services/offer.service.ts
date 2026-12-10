@@ -6,6 +6,7 @@ import type {
   ListOffersQuery,
   ManualObservationInput,
 } from "../schemas/offer.schema.js";
+import { findMatch } from "./matching.service.js";
 
 // ADMIN offer-i əl ilə yaradır (adapter olmadan qiymət daxil etmək üçün).
 export async function createOffer(input: CreateOfferInput) {
@@ -13,8 +14,11 @@ export async function createOffer(input: CreateOfferInput) {
   if (!store) throw new NotFoundError("Aktiv market tapılmadı");
   if (input.productId) await requireActiveProduct(input.productId);
 
+  // productId verilməyibsə dəqiq eşləşdirmə yoxlanır; tapılmasa boş qalır.
+  const productId = input.productId ?? (await findMatch(input));
+
   try {
-    return await prisma.storeOffer.create({ data: { ...input, lastSeenAt: new Date() } });
+    return await prisma.storeOffer.create({ data: { ...input, productId, lastSeenAt: new Date() } });
   } catch (err) {
     if (isPrismaError(err, "P2002")) {
       throw new ConflictError("Bu market və kanalda həmin sourceKey artıq var");

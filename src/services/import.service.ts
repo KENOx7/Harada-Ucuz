@@ -6,6 +6,7 @@ import type { StoreAdapter } from "../ingestion/store-adapter.js";
 import { AppError, NotFoundError } from "../lib/errors.js";
 import { prisma } from "../lib/prisma.js";
 import { normalizedOfferSchema, type ImportInput, type NormalizedOffer } from "../schemas/ingestion.schema.js";
+import { findMatch } from "./matching.service.js";
 
 const MAX_PAGES = 20;
 const MAX_ERRORS = 20;
@@ -104,7 +105,7 @@ async function saveOffer(storeId: string, adapter: StoreAdapter, offer: Normaliz
   sampleHour.setUTCMinutes(0, 0, 0);
 
   const key = { storeId, channel: adapter.channel, sourceKey: offer.sourceKey };
-  // productId burada yoxdur: ADMIN-in etdiyi uyğunlaşdırma import zamanı pozulmur.
+  // productId burada yoxdur: mövcud uyğunlaşdırma (ADMIN-in və ya avtomatik) pozulmur.
   const details = {
     rawName: offer.rawName,
     rawBrand: offer.rawBrand ?? null,
@@ -116,10 +117,16 @@ async function saveOffer(storeId: string, adapter: StoreAdapter, offer: Normaliz
 
   return prisma.$transaction(async (tx) => {
     await tx.storeOffer.createMany({ data: [{ ...key, ...details }], skipDuplicates: true });
-    const { id } = await tx.storeOffer.update({
+    const { id, productId } = await tx.storeOffer.update({
       where: { storeId_channel_sourceKey: key },
       data: details,
     });
+    if (!productId) {
+      const match = await findMatch(offer, tx);
+      if (match) {
+        await tx.storeOffer.updateMany({ where: { id, productId: null }, data: { productId: match } });
+      }
+    }
     const { count } = await tx.priceObservation.createMany({
       data: [
         {

@@ -34,15 +34,12 @@ export async function findCurrentOffers(
     },
     include: {
       store: { select: { id: true, slug: true, name: true } },
-      // Hər offer-in yalnız SON müşahidəsi.
-      observations: {
-        where: { provenance: { in: [...allowedProvenance(dataMode)] } },
-        orderBy: { observedAt: "desc" },
-        take: 1,
-      },
+      // Hər offer-in yalnız SON müşahidəsi; uyğunluq (provenance daxil) sonra yoxlanır.
+      observations: { orderBy: { observedAt: "desc" }, take: 1 },
     },
   });
 
+  const allowed: readonly string[] = allowedProvenance(dataMode);
   const now = Date.now();
   const result: CurrentPrice[] = [];
 
@@ -50,6 +47,7 @@ export async function findCurrentOffers(
     const latest = offer.observations[0];
     if (!latest) continue;
     // Son müşahidə yararsızdırsa, köhnəsinə QAYITMIRIQ.
+    if (!allowed.includes(latest.provenance)) continue;
     if (latest.availability === "OUT_OF_STOCK") continue;
     if (latest.discountCondition !== null) continue; // kart/üzv şərti olan qiymət
     if (now - latest.observedAt.getTime() >= FRESH_MS) continue;

@@ -74,7 +74,17 @@ describe("səbət CRUD", () => {
     expect((await owner.del(item)).status).toBe(404);
   });
 
-  it.each([0, 101, 1.5, -1])("quantity %s → 400", async (quantity) => {
+  it("paralel PUT-lar xəta vermir və bir item saxlayır", async () => {
+    const { owner, url } = await basketWithOwner();
+    const item = `${url}/items/${(await makeProduct()).id}`;
+
+    const results = await Promise.all([1, 2, 3, 4, 5].map((quantity) => owner.put(item, { quantity })));
+
+    expect(results.map((r) => r.status)).toEqual([200, 200, 200, 200, 200]);
+    expect(await prisma.basketItem.count()).toBe(1);
+  });
+
+  it.each([0, 101, 1.5, -1, "2", null])("quantity %s → 400", async (quantity) => {
     const { owner, url } = await basketWithOwner();
     const product = await makeProduct();
     expect((await owner.put(`${url}/items/${product.id}`, { quantity })).status).toBe(400);
@@ -127,6 +137,27 @@ describe("səbət müqayisəsi", () => {
     expect(split.total).toBe("5.50"); // 3 × 1.50 + 1.00
     const milkLine = split.items.find((i: { productId: string }) => i.productId === milk.id);
     expect(milkLine.stores.map((s: { store: string }) => s.store)).toEqual(["b", "c"]);
+  });
+
+  it("iki marketin cəmi bərabərdirsə, hər ikisi ən ucuz sayılır (Decimal dəqiqliyi)", async () => {
+    const { owner, url } = await basketWithOwner();
+    const [x, y] = [await makeProduct(), await makeProduct()];
+    const [a, b] = [await makeStore("a"), await makeStore("b")];
+    // Float ilə 0.10 + 0.20 !== 0.30 + 0.00; Decimal ilə hər iki cəm 0.30-dur.
+    for (const [store, product, price] of [
+      [a, x, "0.10"],
+      [a, y, "0.20"],
+      [b, x, "0.15"],
+      [b, y, "0.15"],
+    ] as const) {
+      await addPrice((await makeOffer(store.id, product.id)).id, price);
+    }
+    await owner.put(`${url}/items/${x.id}`, { quantity: 1 });
+    await owner.put(`${url}/items/${y.id}`, { quantity: 1 });
+
+    const res = await owner.get(`${url}/compare`);
+    expect(res.body.fullStore.map((s: { total: string }) => s.total)).toEqual(["0.30", "0.30"]);
+    expect(res.body.cheapestFullStores).toEqual(["a", "b"]);
   });
 
   it("bir məhsulun qiyməti heç yerdə yoxdursa split total null", async () => {

@@ -94,6 +94,7 @@ Swagger-də (`/docs`) sıra ilə:
 ## Əsas qaydalar
 
 - Register həmişə `USER` yaradır. Başqasının səbəti `404` qaytarır.
+- Offer məhsula avtomatik yalnız dəqiq uyğunluqla bağlanır: eyni GTIN (qablaşdırma ziddiyyəti olmadan) və ya tək namizəd üzrə eyni brend + ad/variant + ölçü + vahid. Qalanları ADMIN əl ilə uyğunlaşdırır.
 - Müqayisədə hər offer-in yalnız **son** qiyməti sayılır. 48 saatdan köhnə, stokda olmayan, müddəti bitmiş, yalnız üzvlər üçün olan və üçüncü tərəf (`THIRD_PARTY`) qiymətləri sayılmır.
 - Stoku naməlum qiymət sayılır, amma `stockConfirmed: false` ilə göstərilir.
 - Bir marketdən alışın cəmi yalnız bütün məhsullar orada varsa hesablanır; əks halda `missingItems` qaytarılır.
@@ -103,7 +104,6 @@ Swagger-də (`/docs`) sıra ilə:
 
 ## Hələ edilməyib
 
-- Avtomatik məhsul uyğunlaşdırma (GTIN / ad + ölçü) — hazırda ADMIN əl ilə uyğunlaşdırır.
 - Real market adapterləri (icazə gözləyir). Import çərçivəsi hazırdır: `POST /admin/stores/{id}/import` yalnız `src/ingestion/registry.ts`-də qeydiyyatda olan adapterlə işləyir, hazırda siyahı boşdur və cavab `409` olur. `oba`, `bazarstore`, `araz` və `bravo` açıq şəkildə deaktivdir ([səbəblər](docs/source-audit.md#adapter-mərhələsinin-nəticəsi-11122026)).
 
 ## Struktur

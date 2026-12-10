@@ -51,6 +51,13 @@ describe("cari qiymət qaydaları", () => {
     expect((await getProduct(product.id)).body.minimum).toBeNull();
   });
 
+  it("son müşahidənin provenance-i uyğun deyilsə, köhnə qiymətə qayıdılmır", async () => {
+    const { product, offer } = await oneOffer();
+    await addPrice(offer.id, "2.00", { observedAt: hoursAgo(5), sampleHour: hoursAgo(5) });
+    await addPrice(offer.id, "1.00", { provenance: "FIXTURE" });
+    expect((await getProduct(product.id)).body.minimum).toBeNull();
+  });
+
   it("THIRD_PARTY kanalı minimuma düşmür", async () => {
     const store = await makeStore("a");
     const product = await makeProduct();

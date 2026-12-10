@@ -38,8 +38,8 @@ export async function compareBasket(userId: string, basketId: string) {
     };
   });
 
-  const completeTotals = fullStore.filter((s) => s.total !== null).map((s) => Number(s.total));
-  const bestTotal = completeTotals.length ? Math.min(...completeTotals) : null;
+  const completeTotals = fullStore.flatMap((s) => (s.total ? [new Prisma.Decimal(s.total)] : []));
+  const bestTotal = completeTotals.length ? Prisma.Decimal.min(...completeTotals).toFixed(2) : null;
 
   // 2) Bölmək: hər məhsulu ən ucuz olduğu marketdən almaq (bərabərlikdə hamısı).
   const splitItems = items.map((item) => {
@@ -62,7 +62,7 @@ export async function compareBasket(userId: string, basketId: string) {
     dataMode: env.DATA_MODE,
     fullStore,
     cheapestFullStores: fullStore
-      .filter((s) => s.total !== null && Number(s.total) === bestTotal)
+      .filter((s) => s.total !== null && s.total === bestTotal)
       .map((s) => s.store),
     split: {
       total: splitMissing.length ? null : sum(splitItems.map((i) => i.lineTotal!)).toFixed(2),

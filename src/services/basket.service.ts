@@ -1,7 +1,6 @@
 import { NotFoundError } from "../lib/errors.js";
 import { prisma } from "../lib/prisma.js";
 import type { BasketInput } from "../schemas/basket.schema.js";
-import { getActiveProduct } from "./product.service.js";
 
 // Sahiblik həmişə DB sorğusunun where-ində userId ilə yoxlanır.
 // Başqasının səbəti "yoxdur" kimi görünür (404).
@@ -44,13 +43,24 @@ export async function deleteBasket(userId: string, id: string) {
 }
 
 // Idempotent: eyni sorğu təkrar gələndə yeni item yaranmır, miqdar həmin dəyər olur.
-export async function setItem(userId: string, basketId: string, productId: string, quantity: number) {
-  await getBasket(userId, basketId);
-  await getActiveProduct(productId);
-  return prisma.basketItem.upsert({
-    where: { basketId_productId: { basketId, productId } },
-    create: { basketId, productId, quantity },
-    update: { quantity },
+export function setItem(userId: string, basketId: string, productId: string, quantity: number) {
+  return prisma.$transaction(async (tx) => {
+    // FOR UPDATE: sahiblik yoxlaması ilə yazılış arasında səbət silinə bilməz,
+    // eyni səbətə paralel PUT-lar isə növbə ilə işləyir.
+    const owned = await tx.$queryRaw<unknown[]>`
+      SELECT 1 FROM "Basket"
+      WHERE "id" = ${basketId}::uuid AND "userId" = ${userId}::uuid
+      FOR UPDATE`;
+    if (owned.length === 0) throw notFound();
+
+    const product = await tx.product.findFirst({ where: { id: productId, isActive: true } });
+    if (!product) throw new NotFoundError("Məhsul tapılmadı");
+
+    return tx.basketItem.upsert({
+      where: { basketId_productId: { basketId, productId } },
+      create: { basketId, productId, quantity },
+      update: { quantity },
+    });
   });
 }
 
