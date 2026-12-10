@@ -11,11 +11,6 @@ export async function list(req: Request, res: Response) {
   res.json(await productService.listProducts(listProductsSchema.parse(req.query)));
 }
 
-export async function get(req: Request, res: Response) {
-  const { id } = idParamSchema.parse(req.params);
-  res.json(await productService.getActiveProduct(id));
-}
-
 export async function create(req: Request, res: Response) {
   res.status(201).json(await productService.createProduct(createProductSchema.parse(req.body)));
 }

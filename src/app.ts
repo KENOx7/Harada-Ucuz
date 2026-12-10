@@ -6,6 +6,8 @@ import { prisma } from "./lib/prisma.js";
 import { errorHandler, notFoundHandler } from "./middleware/error-handler.js";
 import { adminRouter } from "./routes/admin.routes.js";
 import { authRouter } from "./routes/auth.routes.js";
+import { basketRouter } from "./routes/basket.routes.js";
+import { dealRouter } from "./routes/deal.routes.js";
 import { productRouter } from "./routes/product.routes.js";
 import { storeRouter } from "./routes/store.routes.js";
 
@@ -24,6 +26,8 @@ app.get("/health", async (_req, res) => {
 app.use("/auth", authRouter);
 app.use("/stores", storeRouter);
 app.use("/products", productRouter);
+app.use("/deals", dealRouter);
+app.use("/me/baskets", basketRouter);
 app.use("/admin", adminRouter);
 
 // Bu ikisi həmişə sonda olmalıdır.

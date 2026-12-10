@@ -1,0 +1,134 @@
+import request from "supertest";
+import { afterAll, beforeEach, describe, expect, it } from "vitest";
+import { app } from "../src/app.js";
+import type { Prisma } from "../src/generated/prisma/client.js";
+import { prisma } from "../src/lib/prisma.js";
+import { findCurrentOffers } from "../src/services/pricing.service.js";
+import { cleanDb } from "./helpers.js";
+import { addPrice, makeOffer, makeProduct, makeStore } from "./price-helpers.js";
+
+beforeEach(cleanDb);
+afterAll(() => prisma.$disconnect());
+
+const hoursAgo = (h: number) => new Date(Date.now() - h * 3_600_000);
+const getProduct = (id: string) => request(app).get(`/products/${id}`);
+
+async function oneOffer(slug = "a") {
+  const store = await makeStore(slug);
+  const product = await makeProduct();
+  const offer = await makeOffer(store.id, product.id);
+  return { store, product, offer };
+}
+
+describe("cari qiymət qaydaları", () => {
+  it("UNKNOWN stok daxildir, amma təsdiqlənməyib kimi göstərilir", async () => {
+    const { product, offer } = await oneOffer();
+    await addPrice(offer.id, "2.00", { availability: "UNKNOWN" });
+    const res = await getProduct(product.id);
+    expect(res.body.minimum).toEqual({ price: "2.00", stores: ["a"] });
+    expect(res.body.offers[0]).toMatchObject({ stockConfirmed: false, stockNote: "stok təsdiqlənməyib" });
+  });
+
+  it.each<[string, Partial<Prisma.PriceObservationUncheckedCreateInput>]>([
+    ["stokda yoxdur", { availability: "OUT_OF_STOCK" }],
+    ["şərtli (üzv) qiymət", { discountCondition: "OBA Plus üzvləri" }],
+    ["48 saatdan köhnə", { observedAt: hoursAgo(49), sampleHour: hoursAgo(49) }],
+    ["müddəti bitib", { validTo: hoursAgo(1) }],
+    ["hələ başlamayıb", { validFrom: hoursAgo(-24) }],
+    ["FIXTURE data live rejimdə", { provenance: "FIXTURE" }],
+  ])("%s → minimum null", async (_name, extra) => {
+    const { product, offer } = await oneOffer();
+    await addPrice(offer.id, "2.00", extra);
+    const res = await getProduct(product.id);
+    expect(res.body.minimum).toBeNull();
+    expect(res.body.offers).toEqual([]);
+  });
+
+  it("son müşahidə 'bitib'dirsə, köhnə qiymət istifadə olunmur", async () => {
+    const { product, offer } = await oneOffer();
+    await addPrice(offer.id, "2.00", { observedAt: hoursAgo(5), sampleHour: hoursAgo(5) });
+    await addPrice(offer.id, "2.00", { availability: "OUT_OF_STOCK" });
+    expect((await getProduct(product.id)).body.minimum).toBeNull();
+  });
+
+  it("THIRD_PARTY kanalı minimuma düşmür", async () => {
+    const store = await makeStore("a");
+    const product = await makeProduct();
+    const offer = await makeOffer(store.id, product.id, "THIRD_PARTY");
+    await addPrice(offer.id, "1.00");
+    expect((await getProduct(product.id)).body.minimum).toBeNull();
+  });
+
+  it("demo rejimi yalnız FIXTURE datanı görür", async () => {
+    const { product, offer } = await oneOffer();
+    await addPrice(offer.id, "2.00", { provenance: "FIXTURE" });
+    expect(await findCurrentOffers([product.id], "demo")).toHaveLength(1);
+    expect(await findCurrentOffers([product.id], "live")).toHaveLength(0);
+  });
+
+  it("bərabər minimumda bütün marketlər, bir marketdə ən ucuz offer", async () => {
+    const product = await makeProduct();
+    const a = await makeStore("a");
+    const b = await makeStore("b");
+    const c = await makeStore("c");
+    await addPrice((await makeOffer(a.id, product.id)).id, "3.00");
+    await addPrice((await makeOffer(a.id, product.id, "PDF")).id, "2.00");
+    await addPrice((await makeOffer(b.id, product.id)).id, "2.00");
+    await addPrice((await makeOffer(c.id, product.id)).id, "2.50");
+
+    const res = await getProduct(product.id);
+    expect(res.body.offers).toHaveLength(3);
+    expect(res.body.minimum).toEqual({ price: "2.00", stores: ["a", "b"] });
+  });
+
+  it("deaktiv market cari nəticədən çıxır", async () => {
+    const { store, product, offer } = await oneOffer();
+    await addPrice(offer.id, "2.00");
+    await prisma.store.update({ where: { id: store.id }, data: { isActive: false } });
+    expect((await getProduct(product.id)).body.minimum).toBeNull();
+  });
+});
+
+describe("qiymət tarixçəsi", () => {
+  const history = (id: string, from: string, to: string) =>
+    request(app).get(`/products/${id}/price-history`).query({ from, to });
+
+  it("[from, to) intervalı, artan sıra; deaktivasiyadan sonra da qalır", async () => {
+    const { product, offer } = await oneOffer();
+    for (const day of ["03", "01", "02"]) {
+      const at = new Date(`2026-12-${day}T00:00:00Z`);
+      await addPrice(offer.id, `${Number(day)}.00`, { observedAt: at, sampleHour: at });
+    }
+    await prisma.product.update({ where: { id: product.id }, data: { isActive: false } });
+
+    const res = await history(product.id, "2026-12-01T00:00:00Z", "2026-12-03T00:00:00Z");
+    expect(res.status).toBe(200);
+    expect(res.body.data.map((r: { price: string }) => r.price)).toEqual(["1.00", "2.00"]);
+  });
+
+  it.each([
+    ["90 gündən uzun", "2026-01-01T00:00:00Z", "2026-04-02T00:00:00Z"],
+    ["tərs", "2026-12-10T00:00:00Z", "2026-12-01T00:00:00Z"],
+    ["boş", "2026-12-01T00:00:00Z", "2026-12-01T00:00:00Z"],
+  ])("%s interval → 400", async (_name, from, to) => {
+    const { product } = await oneOffer();
+    expect((await history(product.id, from, to)).status).toBe(400);
+  });
+});
+
+describe("GET /deals", () => {
+  it("yalnız cari şərtsiz endirimləri qaytarır", async () => {
+    const store = await makeStore("a");
+    const add = async (extra: Partial<Prisma.PriceObservationUncheckedCreateInput>) => {
+      const offer = await makeOffer(store.id, (await makeProduct()).id);
+      await addPrice(offer.id, "2.00", extra);
+    };
+    await add({ oldPrice: "3.00" });
+    await add({}); // endirim yoxdur
+    await add({ oldPrice: "3.00", discountCondition: "kartla" });
+
+    const res = await request(app).get("/deals");
+    expect(res.body.total).toBe(1);
+    expect(res.body.data[0]).toMatchObject({ price: "2.00", oldPrice: "3.00" });
+  });
+});
