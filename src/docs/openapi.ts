@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { loginSchema, registerSchema } from "../schemas/auth.schema.js";
 import { basketSchema, itemSchema } from "../schemas/basket.schema.js";
+import { importSchema } from "../schemas/ingestion.schema.js";
 import { createOfferSchema, manualObservationSchema, matchOfferSchema } from "../schemas/offer.schema.js";
 import { createProductSchema, updateProductSchema } from "../schemas/product.schema.js";
 import { createStoreSchema, updateStoreSchema } from "../schemas/store.schema.js";
@@ -51,7 +52,7 @@ const errorText: Record<number, string> = {
   401: "Giriş tələb olunur",
   403: "İcazə yoxdur",
   404: "Tapılmadı",
-  409: "Təkrar qeyd",
+  409: "Konflikt (təkrar qeyd və ya adapter yoxdur)",
   429: "Çox sayda sorğu",
 };
 
@@ -198,6 +199,14 @@ export const openApiDocument = {
         access: "admin",
         parameters: [id],
         requestBody: body(updateStoreSchema),
+        errors: [400, 404, 409],
+      }),
+    },
+    "/admin/stores/{id}/import": {
+      post: operation("Admin", "Təsdiqlənmiş adapterdən import (hazırda real adapter yoxdur)", {
+        access: "admin",
+        parameters: [id],
+        requestBody: { ...body(importSchema), required: false },
         errors: [400, 404, 409],
       }),
     },

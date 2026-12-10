@@ -1,4 +1,5 @@
 import { Router } from "express";
+import * as importController from "../controllers/import.controller.js";
 import * as offerController from "../controllers/offer.controller.js";
 import * as productController from "../controllers/product.controller.js";
 import * as storeController from "../controllers/store.controller.js";
@@ -11,6 +12,7 @@ adminRouter.use(requireAuth, requireRole("ADMIN"));
 
 adminRouter.post("/stores", storeController.create);
 adminRouter.patch("/stores/:id", storeController.update);
+adminRouter.post("/stores/:id/import", importController.run);
 adminRouter.post("/products", productController.create);
 adminRouter.patch("/products/:id", productController.update);
 adminRouter.get("/offers", offerController.list);
