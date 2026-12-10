@@ -1,5 +1,5 @@
 import bcrypt from "bcrypt";
-import { Prisma } from "../generated/prisma/client.js";
+import { Prisma } from "../lib/prisma.js";
 import { ConflictError, UnauthorizedError } from "../lib/errors.js";
 import { signToken } from "../lib/jwt.js";
 import { prisma } from "../lib/prisma.js";

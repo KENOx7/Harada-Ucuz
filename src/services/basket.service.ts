@@ -1,4 +1,5 @@
-import { NotFoundError } from "../lib/errors.js";
+import { NotFoundError, UnauthorizedError } from "../lib/errors.js";
+import { isPrismaError } from "../lib/prisma-errors.js";
 import { prisma } from "../lib/prisma.js";
 import type { BasketInput } from "../schemas/basket.schema.js";
 
@@ -21,8 +22,14 @@ export function listBaskets(userId: string) {
   return prisma.basket.findMany({ where: { userId }, orderBy: { createdAt: "asc" } });
 }
 
-export function createBasket(userId: string, { name }: BasketInput) {
-  return prisma.basket.create({ data: { userId, name } });
+export async function createBasket(userId: string, { name }: BasketInput) {
+  try {
+    return await prisma.basket.create({ data: { userId, name } });
+  } catch (err) {
+    // Token hələ etibarlıdır, amma istifadəçi silinib.
+    if (isPrismaError(err, "P2003")) throw new UnauthorizedError("Belə istifadəçi yoxdur");
+    throw err;
+  }
 }
 
 export async function getBasket(userId: string, id: string) {

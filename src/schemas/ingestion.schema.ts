@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { Prisma } from "../generated/prisma/client.js";
+import { Prisma } from "../lib/prisma.js";
 
 const text = z.string().trim().min(1).max(200);
 

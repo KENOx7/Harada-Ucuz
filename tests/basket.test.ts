@@ -32,6 +32,12 @@ describe("səbət CRUD", () => {
     expect((await request(app).get("/me/baskets")).status).toBe(401);
   });
 
+  it("silinmiş istifadəçinin tokeni ilə səbət yaratmaq → 401, 500 yox", async () => {
+    const user = await makeUser("gone@example.com");
+    await prisma.user.deleteMany();
+    expect((await user.post("/me/baskets", { name: "x" })).status).toBe(401);
+  });
+
   it("sahibi yaradır, adını dəyişir, silir", async () => {
     const { owner, url } = await basketWithOwner();
     expect((await owner.get("/me/baskets")).body).toHaveLength(1);
@@ -167,6 +173,26 @@ describe("səbət müqayisəsi", () => {
     const res = await owner.get(`${url}/compare`);
     expect(res.body.split).toMatchObject({ total: null, missingItems: [rare.id] });
     expect(res.body.cheapestFullStores).toEqual([]);
+  });
+
+  it("çəkili mal: quantity kq sayıdır", async () => {
+    const { owner, url } = await basketWithOwner();
+    const apple = await prisma.product.create({
+      data: { name: "Alma", brand: "Yerli", packSize: 1000, packUnit: "G" },
+    });
+    const store = await makeStore("a");
+    await addPrice((await makeOffer(store.id, apple.id)).id, "2.40"); // 1 kq-ın qiyməti
+    await owner.put(`${url}/items/${apple.id}`, { quantity: 3 });
+
+    expect((await owner.get(`${url}/compare`)).body.split.total).toBe("7.20");
+  });
+
+  it("sonradan deaktiv edilən məhsul çatışmayan sayılır", async () => {
+    const { owner, url, bread } = await setup();
+    await prisma.product.update({ where: { id: bread.id }, data: { isActive: false } });
+
+    const res = await owner.get(`${url}/compare`);
+    expect(res.body.split).toMatchObject({ total: null, missingItems: [bread.id] });
   });
 
   it("boş səbət → 400", async () => {

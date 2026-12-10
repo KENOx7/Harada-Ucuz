@@ -1,4 +1,4 @@
-import type { PackUnit, Prisma, Product } from "../generated/prisma/client.js";
+import type { PackUnit, Prisma, Product } from "../lib/prisma.js";
 import { prisma } from "../lib/prisma.js";
 
 // Avtomatik eşləşdirmə yalnız DƏQİQ uyğunluqla işləyir (fuzzy yoxdur).

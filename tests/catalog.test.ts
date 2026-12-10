@@ -28,6 +28,18 @@ describe("admin icazəsi", () => {
   });
 });
 
+describe("null simvolu", () => {
+  it("query-də → 400, 500 yox", async () => {
+    expect((await request(app).get("/products?q=%00")).status).toBe(400);
+  });
+
+  it("body-də → 400, heç nə yazılmır", async () => {
+    const res = await adminPost("/admin/products", { ...product, name: "a\u0000b" });
+    expect(res.status).toBe(400);
+    expect(await prisma.product.count()).toBe(0);
+  });
+});
+
 describe("marketlər", () => {
   const store = { slug: "bazarstore", name: "Bazarstore", baseUrl: "https://bazarstore.az" };
 

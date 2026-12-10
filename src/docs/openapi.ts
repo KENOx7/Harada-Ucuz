@@ -5,13 +5,15 @@ import { importSchema } from "../schemas/ingestion.schema.js";
 import { createOfferSchema, manualObservationSchema, matchOfferSchema } from "../schemas/offer.schema.js";
 import { createProductSchema, updateProductSchema } from "../schemas/product.schema.js";
 import { createStoreSchema, updateStoreSchema } from "../schemas/store.schema.js";
+import { requests, responses } from "./examples.js";
 
 // Request body-lər birbaşa Zod schema-larından yaranır ki, sənəd koddan geri qalmasın.
-const body = (schema: z.ZodType) => ({
+const body = (schema: z.ZodType, example: object) => ({
   required: true,
   content: {
     "application/json": {
       schema: z.toJSONSchema(schema, { io: "input", unrepresentable: "any", target: "openapi-3.0" }),
+      example,
     },
   },
 });
@@ -45,6 +47,8 @@ type Options = {
   status?: number;
   errors?: number[];
   access?: "public" | "user" | "admin";
+  // Uğurlu cavab nümunəsi (204-də body yoxdur).
+  example?: unknown;
 };
 
 const errorText: Record<number, string> = {
@@ -54,10 +58,11 @@ const errorText: Record<number, string> = {
   404: "Tapılmadı",
   409: "Konflikt (təkrar qeyd və ya adapter yoxdur)",
   429: "Çox sayda sorğu",
+  500: "Daxili server xətası",
 };
 
 function operation(tag: string, summary: string, options: Options = {}) {
-  const { parameters, requestBody, status = 200, errors = [], access = "public" } = options;
+  const { parameters, requestBody, status = 200, errors = [], access = "public", example } = options;
   const allErrors = [...errors, ...(access === "public" ? [] : [401]), ...(access === "admin" ? [403] : [])];
 
   return {
@@ -67,7 +72,9 @@ function operation(tag: string, summary: string, options: Options = {}) {
     requestBody,
     security: access === "public" ? [] : [{ bearerAuth: [] }],
     responses: {
-      [status]: { description: "Uğurlu" },
+      [status]: example
+        ? { description: "Uğurlu", content: { "application/json": { example } } }
+        : { description: "Uğurlu, cavab boşdur" },
       ...Object.fromEntries(
         allErrors.map((code) => [
           code,
@@ -87,7 +94,10 @@ export const openApiDocument = {
     title: "Sərfəli Səbət API",
     version: "0.1.0",
     description:
-      "Supermarket qiymətlərinin və səbətin müqayisəsi. Çatdırılma, yol xərci və şərtli (kart/üzv) qiymətlər hesaba daxil deyil.",
+      "Supermarket qiymətlərinin və səbətin müqayisəsi. Çatdırılma, yol xərci və şərtli (kart/üzv) qiymətlər hesaba daxil deyil.\n\n" +
+      "**Giriş:** `POST /auth/login` ilə token al, **Authorize** düyməsinə yapışdır (1 saat etibarlıdır). " +
+      "`/me/*` istənilən daxil olmuş istifadəçi, `/admin/*` yalnız ADMIN üçündür.\n\n" +
+      "Xətalar həmişə `{ error: { code, message, details? } }` formatındadır. Nümunələrdəki data uydurmadır.",
   },
   components: {
     securitySchemes: { bearerAuth: { type: "http", scheme: "bearer", bearerFormat: "JWT" } },
@@ -104,23 +114,23 @@ export const openApiDocument = {
     },
   },
   paths: {
-    "/health": { get: operation("Sistem", "API və baza işləyirmi") },
+    "/health": { get: operation("Sistem", "API və baza işləyirmi", { errors: [500], example: responses.health }) },
     "/auth/register": {
-      post: operation("Auth", "Qeydiyyat (həmişə USER)", {
-        requestBody: body(registerSchema),
+      post: operation("Auth", "Qeydiyyat (həmişə USER)", { example: responses.user,
+        requestBody: body(registerSchema, requests.register),
         status: 201,
         errors: [400, 409, 429],
       }),
     },
     "/auth/login": {
-      post: operation("Auth", "Giriş, JWT qaytarır", {
-        requestBody: body(loginSchema),
+      post: operation("Auth", "Giriş, JWT qaytarır", { example: responses.token,
+        requestBody: body(loginSchema, requests.login),
         errors: [400, 401, 429],
       }),
     },
-    "/stores": { get: operation("Kataloq", "Aktiv marketlər") },
+    "/stores": { get: operation("Kataloq", "Aktiv marketlər", { example: responses.stores }) },
     "/products": {
-      get: operation("Kataloq", "Məhsul siyahısı", {
+      get: operation("Kataloq", "Məhsul siyahısı", { example: responses.products,
         parameters: [
           query("q", text, false, "Adda axtarış"),
           query("brand", text),
@@ -132,30 +142,30 @@ export const openApiDocument = {
       }),
     },
     "/products/{id}": {
-      get: operation("Kataloq", "Məhsul, cari qiymətlər və minimum", { parameters: [id], errors: [400, 404] }),
+      get: operation("Kataloq", "Məhsul, cari qiymətlər və minimum", { example: responses.productWithPrices, parameters: [id], errors: [400, 404] }),
     },
     "/products/{id}/price-history": {
-      get: operation("Qiymətlər", "Qiymət tarixçəsi [from, to), ən çox 90 gün", {
+      get: operation("Qiymətlər", "Qiymət tarixçəsi [from, to), ən çox 90 gün", { example: responses.history,
         parameters: [id, query("from", dateTime, true), query("to", dateTime, true), query("storeId", text)],
         errors: [400, 404],
       }),
     },
-    "/deals": { get: operation("Qiymətlər", "Cari şərtsiz endirimlər", { parameters: page, errors: [400] }) },
+    "/deals": { get: operation("Qiymətlər", "Cari şərtsiz endirimlər", { example: responses.deals, parameters: page, errors: [400] }) },
     "/me/baskets": {
-      get: operation("Səbət", "Öz səbətlərim", { access: "user" }),
-      post: operation("Səbət", "Səbət yarat", {
+      get: operation("Səbət", "Öz səbətlərim", { example: responses.baskets, access: "user" }),
+      post: operation("Səbət", "Səbət yarat", { example: responses.basket,
         access: "user",
-        requestBody: body(basketSchema),
+        requestBody: body(basketSchema, requests.basket),
         status: 201,
         errors: [400],
       }),
     },
     "/me/baskets/{id}": {
-      get: operation("Səbət", "Səbət və məhsulları", { access: "user", parameters: [id], errors: [400, 404] }),
-      patch: operation("Səbət", "Adını dəyiş", {
+      get: operation("Səbət", "Səbət və məhsulları", { example: responses.basketWithItems, access: "user", parameters: [id], errors: [400, 404] }),
+      patch: operation("Səbət", "Adını dəyiş", { example: responses.basketWithItems,
         access: "user",
         parameters: [id],
-        requestBody: body(basketSchema),
+        requestBody: body(basketSchema, requests.basket),
         errors: [400, 404],
       }),
       delete: operation("Səbət", "Səbəti sil", {
@@ -166,10 +176,10 @@ export const openApiDocument = {
       }),
     },
     "/me/baskets/{id}/items/{productId}": {
-      put: operation("Səbət", "Məhsulun miqdarını təyin et (1–100)", {
+      put: operation("Səbət", "Məhsulun miqdarını təyin et (1–100)", { example: responses.item,
         access: "user",
         parameters: [id, pathParam("productId")],
-        requestBody: body(itemSchema),
+        requestBody: body(itemSchema, requests.item),
         errors: [400, 404],
       }),
       delete: operation("Səbət", "Məhsulu səbətdən çıxar", {
@@ -180,78 +190,78 @@ export const openApiDocument = {
       }),
     },
     "/me/baskets/{id}/compare": {
-      get: operation("Səbət", "Bir marketdən vs bölərək müqayisə", {
+      get: operation("Səbət", "Bir marketdən vs bölərək müqayisə", { example: responses.compare,
         access: "user",
         parameters: [id],
         errors: [400, 404],
       }),
     },
     "/admin/stores": {
-      post: operation("Admin", "Market yarat", {
+      post: operation("Admin", "Market yarat", { example: responses.store,
         access: "admin",
-        requestBody: body(createStoreSchema),
+        requestBody: body(createStoreSchema, requests.createStore),
         status: 201,
         errors: [400, 409],
       }),
     },
     "/admin/stores/{id}": {
-      patch: operation("Admin", "Marketi redaktə et / deaktiv et", {
+      patch: operation("Admin", "Marketi redaktə et / deaktiv et", { example: responses.store,
         access: "admin",
         parameters: [id],
-        requestBody: body(updateStoreSchema),
+        requestBody: body(updateStoreSchema, requests.updateStore),
         errors: [400, 404, 409],
       }),
     },
     "/admin/stores/{id}/import": {
-      post: operation("Admin", "Təsdiqlənmiş adapterdən import (hazırda real adapter yoxdur)", {
+      post: operation("Admin", "Təsdiqlənmiş adapterdən import (hazırda real adapter yoxdur)", { example: responses.importReport,
         access: "admin",
         parameters: [id],
-        requestBody: { ...body(importSchema), required: false },
+        requestBody: { ...body(importSchema, requests.import), required: false },
         errors: [400, 404, 409],
       }),
     },
     "/admin/products": {
-      post: operation("Admin", "Məhsul yarat", {
+      post: operation("Admin", "Məhsul yarat", { example: responses.product,
         access: "admin",
-        requestBody: body(createProductSchema),
+        requestBody: body(createProductSchema, requests.createProduct),
         status: 201,
         errors: [400, 409],
       }),
     },
     "/admin/products/{id}": {
-      patch: operation("Admin", "Məhsulu redaktə et / deaktiv et", {
+      patch: operation("Admin", "Məhsulu redaktə et / deaktiv et", { example: responses.product,
         access: "admin",
         parameters: [id],
-        requestBody: body(updateProductSchema),
+        requestBody: body(updateProductSchema, requests.updateProduct),
         errors: [400, 404, 409],
       }),
     },
     "/admin/offers": {
-      get: operation("Admin", "Offer siyahısı", {
+      get: operation("Admin", "Offer siyahısı", { example: responses.offers,
         access: "admin",
         parameters: [query("unmatched", { type: "string", enum: ["true", "false"] }), ...page],
         errors: [400],
       }),
-      post: operation("Admin", "Offer-i əl ilə yarat", {
+      post: operation("Admin", "Offer-i əl ilə yarat", { example: responses.offer,
         access: "admin",
-        requestBody: body(createOfferSchema),
+        requestBody: body(createOfferSchema, requests.createOffer),
         status: 201,
         errors: [400, 404, 409],
       }),
     },
     "/admin/offers/{id}/match": {
-      patch: operation("Admin", "Offer-i məhsula bağla", {
+      patch: operation("Admin", "Offer-i məhsula bağla", { example: responses.offer,
         access: "admin",
         parameters: [id],
-        requestBody: body(matchOfferSchema),
+        requestBody: body(matchOfferSchema, requests.match),
         errors: [400, 404],
       }),
     },
     "/admin/offers/{id}/observations": {
-      post: operation("Admin", "Manual qiymət əlavə et", {
+      post: operation("Admin", "Manual qiymət əlavə et", { example: responses.observation,
         access: "admin",
         parameters: [id],
-        requestBody: body(manualObservationSchema),
+        requestBody: body(manualObservationSchema, requests.observation),
         status: 201,
         errors: [400, 404, 409],
       }),

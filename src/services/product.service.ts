@@ -1,4 +1,4 @@
-import type { Prisma } from "../generated/prisma/client.js";
+import type { Prisma } from "../lib/prisma.js";
 import { ConflictError, NotFoundError } from "../lib/errors.js";
 import { isPrismaError } from "../lib/prisma-errors.js";
 import { prisma } from "../lib/prisma.js";

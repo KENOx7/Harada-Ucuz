@@ -1,4 +1,4 @@
-import { Prisma } from "../generated/prisma/client.js";
+import { Prisma } from "../lib/prisma.js";
 import { env } from "../lib/env.js";
 import { prisma } from "../lib/prisma.js";
 

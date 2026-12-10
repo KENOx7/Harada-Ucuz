@@ -6,6 +6,7 @@ import { openApiDocument } from "./docs/openapi.js";
 import { env } from "./lib/env.js";
 import { prisma } from "./lib/prisma.js";
 import { errorHandler, notFoundHandler } from "./middleware/error-handler.js";
+import { rejectNullCharInJson, rejectNullCharInUrl } from "./middleware/null-char.js";
 import { adminRouter } from "./routes/admin.routes.js";
 import { authRouter } from "./routes/auth.routes.js";
 import { basketRouter } from "./routes/basket.routes.js";
@@ -20,7 +21,8 @@ app.set("trust proxy", env.TRUST_PROXY_HOPS);
 
 app.use(helmet());
 app.use(cors({ origin: env.CORS_ORIGIN ?? false }));
-app.use(express.json({ limit: "100kb" }));
+app.use(rejectNullCharInUrl);
+app.use(express.json({ limit: "100kb", reviver: rejectNullCharInJson }));
 
 // Readiness: baza cavab vermirsə Express 5 xətanı tutur və 500 qaytarır.
 app.get("/health", async (_req, res) => {
