@@ -104,7 +104,7 @@ Swagger-də (`/docs`) sıra ilə:
 ## Hələ edilməyib
 
 - Avtomatik məhsul uyğunlaşdırma (GTIN / ad + ölçü) — hazırda ADMIN əl ilə uyğunlaşdırır.
-- Real market adapterləri (icazə gözləyir). Import çərçivəsi hazırdır: `POST /admin/stores/{id}/import` yalnız `src/ingestion/registry.ts`-də qeydiyyatda olan adapterlə işləyir, hazırda siyahı boşdur və cavab `409` olur.
+- Real market adapterləri (icazə gözləyir). Import çərçivəsi hazırdır: `POST /admin/stores/{id}/import` yalnız `src/ingestion/registry.ts`-də qeydiyyatda olan adapterlə işləyir, hazırda siyahı boşdur və cavab `409` olur. `oba`, `bazarstore`, `araz` və `bravo` açıq şəkildə deaktivdir ([səbəblər](docs/source-audit.md#adapter-mərhələsinin-nəticəsi-11122026)).
 
 ## Struktur
 

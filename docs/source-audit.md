@@ -187,6 +187,19 @@ Avtomatik adapter: **BLOCKED**. Lazım olsa bir neçə məhsul `MANUAL` + `PDF` 
 4. PDF/flipbook adapterləri OCR tələb edir — 18.12.2026-ya qədər scope-dan çıxarılmalıdır.
 5. Stok statusu yalnız Bazarstore-da müşahidə edildi. **Qərar (11.12.2026):** `UNKNOWN` stoklu qiymətlər müqayisəyə daxil edilir və cavabda “stok təsdiqlənməyib” kimi göstərilir; `OUT_OF_STOCK` çıxarılır.
 
+## Adapter mərhələsinin nəticəsi (11.12.2026)
+
+Yazılı icazə olmadığı üçün **heç bir real adapter yazılmayıb**. Dörd market [`src/ingestion/disabled-adapters.ts`](../src/ingestion/disabled-adapters.ts) faylında deaktivdir; import cəhdi `409 ADAPTER_DISABLED` qaytarır və marketə sorğu göndərilmir.
+
+| Market | Adapter | Status | Aktivləşməsi üçün lazım olan |
+|---|---|---|---|
+| OBA | deaktiv | PENDING | Yazılı icazə; sabit məhsul açarının təsdiqi |
+| Bazarstore | deaktiv | PENDING | Yazılı icazə |
+| Araz | deaktiv | PENDING | Yazılı icazə; səhifələnmənin yoxlanması |
+| Bravo | deaktiv | BLOCKED | Yazılı icazə və strukturlu data mənbəyi |
+
+**Real mənbədən import olunan sətir sayı: 0** (offer: 0, qiymət müşahidəsi: 0). Parser testi də yoxdur, çünki istifadəsinə icazə verilmiş nümunə yoxdur.
+
 ## Açıq qalanlar (PENDING)
 
 - Hər marketdən təkrar istifadə icazəsi (e-poçt ilə soruşmaq; cavabı bura əlavə etmək).

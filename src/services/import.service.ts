@@ -1,4 +1,5 @@
 import { setTimeout as sleep } from "node:timers/promises";
+import { disabledAdapters } from "../ingestion/disabled-adapters.js";
 import { fetchFromSource, isAllowedUrl, SourceError } from "../ingestion/fetch-from-source.js";
 import { adapters } from "../ingestion/registry.js";
 import type { StoreAdapter } from "../ingestion/store-adapter.js";
@@ -12,6 +13,12 @@ const MAX_ERRORS = 20;
 export async function importFromStore(storeId: string, { maxItems }: ImportInput) {
   const store = await prisma.store.findFirst({ where: { id: storeId, isActive: true } });
   if (!store) throw new NotFoundError("Aktiv market tapılmadı");
+
+  // Deaktiv siyahı birinci yoxlanır: registry-yə səhvən əlavə olunsa belə işləməz.
+  const disabled = disabledAdapters.get(store.slug);
+  if (disabled) {
+    throw new AppError(409, "ADAPTER_DISABLED", `Adapter deaktivdir (${disabled.status}): ${disabled.reason}`);
+  }
 
   const adapter = adapters.get(store.slug);
   if (!adapter) {
