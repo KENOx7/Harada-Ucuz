@@ -58,6 +58,16 @@ npm run db:seed
 npm run dev
 ```
 
+### Uydurma (fixture) test datası
+
+İstəyə bağlı. `.env`-də `DATA_MODE=demo` yaz, sonra:
+
+```bash
+npm run db:seed:fixture
+```
+
+Yaranan market, məhsul və qiymətlərin hamısı `FIXTURE` etiketlidir və real deyil. Bunu yalnız lokal bazada işlət.
+
 ## Testlər
 
 Testlər real PostgreSQL istifadə edir (`TEST_DATABASE_URL`) və həmin bazanı **təmizləyir**; adı `_test` ilə bitməlidir.

@@ -9,5 +9,5 @@
     "outDir": "dist",
     "types": ["node"]
   },
-  "include": ["src", "prisma/seed.ts", "tests"]
+  "include": ["src", "prisma/*.ts", "tests"]
 }
