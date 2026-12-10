@@ -30,6 +30,19 @@ API: http://localhost:3000 · Sənədlər (Swagger): http://localhost:3000/docs
 
 Dayandırmaq: `docker compose down`
 
+## Render-ə deploy
+
+Repoda [render.yaml](render.yaml) var.
+
+1. https://dashboard.render.com ünvanında GitHub hesabınla daxil ol.
+2. **New → Blueprint** seç və `Harada-Ucuz` reposunu qoş.
+3. Render soruşanda `ADMIN_EMAIL` və `ADMIN_PASSWORD` (ən azı 8 simvol) yaz.
+4. Deploy bitəndən sonra `https://<servis-ünvanı>/health` və `/docs` yoxla.
+
+Migration-lar və ilk ADMIN konteyner qalxanda avtomatik yaradılır.
+
+Pulsuz planın məhdudiyyətləri: servis 15 dəqiqə sorğu gəlməsə yatır (oyanması ~1 dəqiqə), baza isə yaradıldıqdan **30 gün sonra müddəti bitir**.
+
 ## Lokal inkişaf
 
 Yalnız bazanı Docker-də qaldırıb kodu öz kompüterində işlətmək:

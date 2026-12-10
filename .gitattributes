@@ -1,0 +1,2 @@
+# Linux konteynerində işləyən skriptlər Windows-da da LF ilə qalmalıdır.
+*.sh text eol=lf

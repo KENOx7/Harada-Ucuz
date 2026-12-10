@@ -15,6 +15,9 @@ import { storeRouter } from "./routes/store.routes.js";
 
 export const app = express();
 
+// Proxy arxasında rate limit istifadəçinin real IP-sini görsün.
+app.set("trust proxy", env.TRUST_PROXY_HOPS);
+
 app.use(helmet());
 app.use(cors({ origin: env.CORS_ORIGIN ?? false }));
 app.use(express.json({ limit: "100kb" }));
