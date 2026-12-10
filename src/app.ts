@@ -4,7 +4,10 @@ import helmet from "helmet";
 import { env } from "./lib/env.js";
 import { prisma } from "./lib/prisma.js";
 import { errorHandler, notFoundHandler } from "./middleware/error-handler.js";
+import { adminRouter } from "./routes/admin.routes.js";
 import { authRouter } from "./routes/auth.routes.js";
+import { productRouter } from "./routes/product.routes.js";
+import { storeRouter } from "./routes/store.routes.js";
 
 export const app = express();
 
@@ -19,6 +22,9 @@ app.get("/health", async (_req, res) => {
 });
 
 app.use("/auth", authRouter);
+app.use("/stores", storeRouter);
+app.use("/products", productRouter);
+app.use("/admin", adminRouter);
 
 // Bu ikisi həmişə sonda olmalıdır.
 app.use(notFoundHandler);

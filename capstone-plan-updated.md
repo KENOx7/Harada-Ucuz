@@ -63,6 +63,7 @@ ER file: docs/er.png — schema hazır olduqda real əlaqələrdən yaradılmal�
 | POST | /admin/stores | ADMIN | yarat |
 | PATCH | /admin/stores/:id | ADMIN | redaktə/deaktivasiya |
 | GET | /admin/offers | ADMIN | unmatched filter |
+| POST | /admin/offers | ADMIN | offer-i əl ilə yarat |
 | PATCH | /admin/offers/:id/match | ADMIN | təsdiq |
 | POST | /admin/offers/:id/observations | ADMIN | manual qiymət əlavə et (provenance MANUAL) |
 | POST | /admin/stores/:id/import | ADMIN | allowlisted mənbədən bounded import |

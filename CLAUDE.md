@@ -28,7 +28,7 @@ Every rule in capstone-plan.md section 6 must have a corresponding test. Do not 
 - Take only the latest observation (observedAt) per offer, then check eligibility; never fall back to an older one.
 - Comparable channels: WEB, PDF, MANUAL; THIRD_PARTY excluded. Member-only prices are stored with discountCondition and excluded. Several offers per store: use the cheapest eligible one.
 - DATA_MODE=live uses LIVE and MANUAL (MANUAL is ADMIN-created, so trusted); DATA_MODE=demo uses FIXTURE only and the response says it is demo data.
-- Manual prices: POST /admin/offers/:id/observations (ADMIN). The first ADMIN comes from the Prisma seed, password from .env.
+- Manual offers: POST /admin/offers (ADMIN). Manual prices: POST /admin/offers/:id/observations (ADMIN). The first ADMIN comes from the Prisma seed, password from .env.
 - StoreOffer keeps optional rawBrand, rawGtin, rawSize. Add CHECK constraints in migration SQL (currentPrice > 0, oldPrice > currentPrice, quantity 1–100, packSize > 0) and an index on (offerId, observedAt).
 - Weighed goods: packSize 1000, packUnit G (price per kg); basket quantity = number of kg.
 - Write each phase's tests in that phase.
