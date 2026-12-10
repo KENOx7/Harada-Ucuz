@@ -1,0 +1,130 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  USER
+  ADMIN
+}
+
+enum PackUnit {
+  G
+  ML
+  EA
+}
+
+enum Channel {
+  WEB
+  PDF
+  MANUAL
+  THIRD_PARTY
+}
+
+enum Availability {
+  IN_STOCK
+  OUT_OF_STOCK
+  UNKNOWN
+}
+
+enum Provenance {
+  LIVE
+  MANUAL
+  FIXTURE
+}
+
+model User {
+  id           String   @id @default(uuid()) @db.Uuid
+  email        String   @unique
+  passwordHash String
+  role         Role     @default(USER)
+  createdAt    DateTime @default(now()) @db.Timestamptz(3)
+  baskets      Basket[]
+}
+
+model Store {
+  id       String       @id @default(uuid()) @db.Uuid
+  slug     String       @unique
+  name     String
+  baseUrl  String
+  isActive Boolean      @default(true)
+  offers   StoreOffer[]
+}
+
+model Product {
+  id          String       @id @default(uuid()) @db.Uuid
+  name        String
+  brand       String
+  variant     String?
+  packSize    Int // CHECK packSize > 0 (migration SQL)
+  packUnit    PackUnit
+  gtin        String?      @unique
+  isActive    Boolean      @default(true)
+  createdAt   DateTime     @default(now()) @db.Timestamptz(3)
+  offers      StoreOffer[]
+  basketItems BasketItem[]
+}
+
+// Store ↔ Product (N:M). productId null = hələ uyğunlaşdırılmayıb.
+model StoreOffer {
+  id           String             @id @default(uuid()) @db.Uuid
+  storeId      String             @db.Uuid
+  productId    String?            @db.Uuid
+  sourceKey    String
+  rawName      String
+  rawBrand     String?
+  rawGtin      String?
+  rawSize      String?
+  sourceUrl    String
+  channel      Channel
+  lastSeenAt   DateTime           @db.Timestamptz(3)
+  store        Store              @relation(fields: [storeId], references: [id], onDelete: Restrict)
+  product      Product?           @relation(fields: [productId], references: [id], onDelete: Restrict)
+  observations PriceObservation[]
+
+  @@unique([storeId, channel, sourceKey])
+  @@index([productId])
+}
+
+model PriceObservation {
+  id                String       @id @default(uuid()) @db.Uuid
+  offerId           String       @db.Uuid
+  currentPrice      Decimal      @db.Decimal(10, 2) // CHECK > 0
+  oldPrice          Decimal?     @db.Decimal(10, 2) // CHECK > currentPrice
+  discountCondition String?
+  availability      Availability
+  observedAt        DateTime     @db.Timestamptz(3)
+  sampleHour        DateTime     @db.Timestamptz(3)
+  validFrom         DateTime?    @db.Timestamptz(3)
+  validTo           DateTime?    @db.Timestamptz(3)
+  provenance        Provenance
+  offer             StoreOffer   @relation(fields: [offerId], references: [id], onDelete: Restrict)
+
+  @@unique([offerId, sampleHour])
+  @@index([offerId, observedAt])
+}
+
+model Basket {
+  id        String       @id @default(uuid()) @db.Uuid
+  userId    String       @db.Uuid
+  name      String
+  createdAt DateTime     @default(now()) @db.Timestamptz(3)
+  user      User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  items     BasketItem[]
+
+  @@index([userId])
+}
+
+model BasketItem {
+  basketId  String  @db.Uuid
+  productId String  @db.Uuid
+  quantity  Int // CHECK 1..100
+  basket    Basket  @relation(fields: [basketId], references: [id], onDelete: Cascade)
+  product   Product @relation(fields: [productId], references: [id], onDelete: Restrict)
+
+  @@id([basketId, productId])
+}
