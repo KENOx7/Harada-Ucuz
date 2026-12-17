@@ -7,3 +7,4 @@ src/generated/
 
 # Böyük data dump-ı repoda saxlanmır
 deploy/*.sql
+deploy/.neon-*
