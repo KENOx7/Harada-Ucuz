@@ -51,6 +51,8 @@ app.use("/products", productRouter);
 app.use("/categories", categoryRouter);
 app.use("/deals", dealRouter);
 app.use("/me/baskets", basketRouter);
+// Brauzerdə /admin yazanda admin səhifəsi açılsın (API yolları /admin/... altında qalır).
+app.get("/admin", (_req, res) => res.redirect("/admin.html"));
 app.use("/admin", adminRouter);
 
 // Bu ikisi həmişə sonda olmalıdır.

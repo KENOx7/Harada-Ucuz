@@ -10,3 +10,10 @@ it("GET /health baza işləyəndə 200 qaytarır", async () => {
   expect(res.status).toBe(200);
   expect(res.body).toEqual({ status: "ok" });
 });
+
+it("GET /admin brauzerdə admin səhifəsinə yönləndirir, API yolu qorunur", async () => {
+  const page = await request(app).get("/admin");
+  expect(page.status).toBe(302);
+  expect(page.headers.location).toBe("/admin.html");
+  expect((await request(app).get("/admin/offers")).status).toBe(401);
+});
