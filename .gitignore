@@ -4,3 +4,6 @@ coverage/
 .env
 src/generated/
 .claude/
+
+# Böyük data dump-ı repoda saxlanmır
+deploy/*.sql
