@@ -2,13 +2,13 @@
 
 Azərbaycan supermarketlərində məhsul qiymətlərini, endirimləri, qiymət tarixçəsini və bütöv səbəti müqayisə edən REST API.
 
-**Canlı API:** https://serfeli-sebet-api.onrender.com/docs (pulsuz planda ilk sorğu ~1 dəqiqə çəkə bilər)
+**Canlı sayt və API:** https://harada-ucuz.vercel.app (Swagger: https://harada-ucuz.vercel.app/docs, admin: /admin.html). Baza: Neon PostgreSQL.
 
 **Texnologiyalar:** Node.js 22, Express 5, TypeScript, PostgreSQL, Prisma 7, Zod 4, JWT, Vitest + Supertest.
 
 ## Məlumat haqqında vacib qeyd
 
-Heç bir marketdən məlumatı təkrar istifadə etmək üçün **yazılı icazə alınmayıb**. Qiymətləri ADMIN əl ilə daxil edir (`MANUAL`). Bazarstore, Araz, OBA və Bravo-nun Wolt kataloqu üçün tədris məqsədli scraper-lər **defolt olaraq bağlıdır**.
+Heç bir marketdən məlumatı təkrar istifadə etmək üçün **yazılı icazə alınmayıb**. Layihə tədris məqsədlidir: Bazarstore, Araz, OBA, Neptun və Bravo-nun (Wolt) açıq kataloqları lokal olaraq, məhdud sorğularla bir dəfə çəkilib, nəticə bazaya yüklənib. Serverdə scraper-lər **defolt olaraq bağlıdır** (`ENABLED_SOURCES` boşdur). ADMIN qiyməti əl ilə də daxil edə bilər (`MANUAL`).
 
 ## Real data çəkmək (lokal)
 
@@ -127,7 +127,7 @@ Tam sənəd: [docs/source-audit.md](docs/source-audit.md) (11.12.2026).
 | OBA | defolt bağlı, PENDING | scraper var, yazılı icazə yoxdur |
 | Bravo | defolt deaktiv | Wolt üzərindən Koroğlu filialının kataloqu |
 
-Lokal tam import (12.12.2026): Bazarstore **7752**, OBA **2913**, Araz **1891** təklif. Canlı serverdə real mənbə açılmayıb.
+Lokal tam import (12.12.2026): Bazarstore **7752**, OBA **2913**, Araz **1891** təklif. Canlı serverdə import işləmir, data lokal çəkilib Neon bazasına köçürülüb.
 
 ## Məlumat məhdudiyyətləri
 
@@ -199,6 +199,13 @@ Repoda [render.yaml](render.yaml) var.
 
 `main` branch-a push ediləndə Render yenidən deploy edir. Pulsuz planın məhdudiyyətləri: servis 15 dəqiqə sorğu gəlməsə yatır, baza isə yaradıldıqdan **30 gün sonra müddəti bitir**.
 
+## Vercel + Neon-a deploy (canlı sayt)
+
+- Baza: Neon PostgreSQL. Cədvəllər `npx prisma migrate deploy` ilə, data isə `pg_dump` faylından yüklənib.
+- Sayt: Vercel. `vercel.json` build-də `npm run build` işlədir, `api/index.js` yığılmış Express tətbiqini serverless funksiya kimi açır.
+- Vercel mühit dəyişənləri: `DATABASE_URL` (Neon pooled), `JWT_SECRET`, `DATA_MODE=live`, `TRUST_PROXY_HOPS=1`.
+- İlk ADMIN: `DATABASE_URL`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` verib `npm run db:seed` işlət.
+
 ## CI
 
 [.github/workflows/ci.yml](.github/workflows/ci.yml): hər push-da typecheck, testlər (PostgreSQL ilə) və build.
@@ -215,9 +222,9 @@ Repoda [render.yaml](render.yaml) var.
 - [x] OpenAPI `/docs`
 - [x] Docker Compose
 - [x] README
-- [x] Render canlı URL
+- [x] Canlı URL (Vercel + Neon)
 - [x] `docs/er.png`, `docs/source-audit.md`, `CLAUDE.md`
-- [ ] İki real market mənbəyi — scraper-lər var (Bazarstore, Araz, OBA), amma yazılı icazə hələ yoxdur
+- [x] Dörd real market mənbəyi (OBA, Bazarstore, Araz, Bravo/Wolt) + Neptun lokal import ilə işləyir; yazılı icazə yoxdur, tədris məqsədlidir
 
 ## Struktur
 
