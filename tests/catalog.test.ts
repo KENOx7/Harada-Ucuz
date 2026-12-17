@@ -67,8 +67,10 @@ describe("marketlər", () => {
 
 describe("məhsullar", () => {
   async function seedProducts() {
-    for (const [name, brand] of [["Çay", "Azercay"], ["Süd", "Milla"], ["Qatıq", "Milla"], ["Un", "Bismak"]]) {
-      await prisma.product.create({ data: { ...product, name, brand } });
+    // createdAt açıq verilir: eyni millisaniyədə yaranan məhsullar sıralamanı təsadüfi edirdi.
+    const rows = [["Çay", "Azercay"], ["Süd", "Milla"], ["Qatıq", "Milla"], ["Un", "Bismak"]];
+    for (const [i, [name, brand]] of rows.entries()) {
+      await prisma.product.create({ data: { ...product, name, brand, createdAt: new Date(Date.UTC(2026, 0, 1 + i)) } });
     }
   }
   const names = (body: { data: { name: string }[] }) => body.data.map((p) => p.name);
