@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { CATEGORY_SLUGS } from "../services/category.service.js";
 import { paginationSchema } from "./common.schema.js";
 
 const text = z.string().trim().min(1).max(200);
@@ -20,8 +21,14 @@ export const updateProductSchema = createProductSchema
 export const listProductsSchema = paginationSchema.extend({
   q: text.optional(),
   brand: text.optional(),
+  // true → yalnız ən azı iki marketdə olan məhsullar.
+  multiStore: z.enum(["true", "false"]).optional(),
+  // kateqoriya slug-ı (GET /categories).
+  category: z.enum(CATEGORY_SLUGS).optional(),
+  // true → yalnız hazırda təzə (48 saat) qiyməti olan məhsullar.
+  priced: z.enum(["true", "false"]).optional(),
   // Whitelist: istifadəçi istənilən DB sahəsinə görə sıralaya bilməz.
-  sortBy: z.enum(["name", "createdAt"]).default("name"),
+  sortBy: z.enum(["name", "createdAt", "popular"]).default("name"),
   order: z.enum(["asc", "desc"]).default("asc"),
 });
 

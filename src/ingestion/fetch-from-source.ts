@@ -23,7 +23,12 @@ export async function fetchFromSource(url: string, allowedHosts: string[], optio
     let res: Response;
     try {
       // redirect: "error" — mənbə bizi icazəsiz host-a yönləndirə bilməz.
-      res = await fetchFn(url, { redirect: "error", signal: AbortSignal.timeout(timeoutMs) });
+      res = await fetchFn(url, {
+        redirect: "error",
+        signal: AbortSignal.timeout(timeoutMs),
+        // Özümüzü gizlətmirik: sayt bu adı görüb bloklaya bilər.
+        headers: { "user-agent": "SerfeliSebet-student-project/0.1" },
+      });
     } catch {
       throw new SourceError("Mənbəyə qoşulmaq alınmadı və ya vaxt bitdi");
     }

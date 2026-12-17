@@ -7,19 +7,25 @@ import {
   allowedProvenance,
   cheapestPerStore,
   findCurrentOffers,
+  findLastKnownPrices,
   findMinimum,
   toPriceDto,
 } from "./pricing.service.js";
+import { productImages } from "./image.service.js";
 import { getActiveProduct } from "./product.service.js";
 
 export async function getProductWithPrices(id: string) {
   const product = await getActiveProduct(id);
   const offers = cheapestPerStore(await findCurrentOffers([id]));
+  const images = await productImages([id]);
   return {
     ...product,
+    imageUrl: images.get(id) ?? null,
     dataMode: env.DATA_MODE,
     offers: offers.map(toPriceDto),
     minimum: findMinimum(offers),
+    // Təzə qiymət yoxdursa: son bilinən qiymət (yalnız göstəriş üçün, tarixi ilə).
+    lastKnown: offers.length ? [] : (await findLastKnownPrices([id])).map(({ productId: _id, ...rest }) => rest),
   };
 }
 
@@ -65,11 +71,13 @@ export async function listDeals({ page, limit }: Pagination) {
     where: { id: { in: pageItems.map((d) => d.productId) } },
     select: { id: true, name: true, brand: true },
   });
+  const images = await productImages(products.map((p) => p.id));
 
   return {
     dataMode: env.DATA_MODE,
     data: pageItems.map((d) => ({
       product: products.find((p) => p.id === d.productId),
+      imageUrl: images.get(d.productId) ?? null,
       ...toPriceDto(d),
     })),
     page,

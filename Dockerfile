@@ -17,6 +17,7 @@ COPY --from=build /app/node_modules ./node_modules
 COPY --from=build /app/dist ./dist
 COPY package.json prisma.config.ts ./
 COPY prisma ./prisma
+COPY public ./public
 COPY docker/start.sh ./start.sh
 USER node
 EXPOSE 3000

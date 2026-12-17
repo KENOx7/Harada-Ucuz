@@ -65,21 +65,32 @@ export const requests = {
   },
   match: { productId: product.id },
   observation: { currentPrice: "2.50", oldPrice: "2.90", availability: "UNKNOWN" },
+  verdict: { verdict: "WRONG", note: "dad fərqlidir" },
+  groupDecision: { reviewIds: [id(7)], productIds: [id(1), id(2)] },
 };
 
+const side = { name: offer.rawName, size: offer.rawSize, store: store.name, price: "2.50", imageUrl: null, sourceUrl: offer.sourceUrl };
+
 export const responses = {
+  matches: { data: [{ id: id(7), kind: "SUGGESTED", score: 80, verdict: null, note: null, offer: side, otherOffer: side }], ...page },
+  matchGroups: { data: [{ reviewIds: [id(7)], minScore: 80, maxScore: 80, products: [{ productId: id(1), offers: [side] }, { productId: id(2), offers: [side] }] }], ...page },
+  groupDecision: { merged: 1 },
+  matchRun: { linked: 3, created: 10, suggested: 1, skippedNoSize: 0, merged: 2, dismissed: 4 },
+  verdict: { id: id(7), verdict: "WRONG" },
   health: { status: "ok" },
   user: { id: id(5), email: requests.register.email, role: "USER", createdAt: time },
   token: { token: "eyJhbGciOiJIUzI1NiJ9.<payload>.<imza>" },
   stores: [store],
+  categories: { data: [{ slug: "sud-yumurta", name: "Süd məhsulları və yumurta", count: 1250 }] },
   store,
-  products: { data: [product], ...page },
+  products: { data: [{ ...product, imageUrl: null, prices: [price], lastKnown: [] }], ...page },
   product,
   productWithPrices: {
     ...product,
     dataMode: "live",
     offers: [price],
     minimum: { price: "2.50", stores: [store.slug] },
+    lastKnown: [],
   },
   history: {
     dataMode: "live",

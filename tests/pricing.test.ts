@@ -3,7 +3,8 @@ import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { app } from "../src/app.js";
 import type { Prisma } from "../src/generated/prisma/client.js";
 import { prisma } from "../src/lib/prisma.js";
-import { findCurrentOffers } from "../src/services/pricing.service.js";
+import { Prisma as Db } from "../src/lib/prisma.js";
+import { cheapestPerStore, findCurrentOffers, type CurrentPrice } from "../src/services/pricing.service.js";
 import { cleanDb } from "./helpers.js";
 import { addPrice, makeOffer, makeProduct, makeStore } from "./price-helpers.js";
 
@@ -58,12 +59,16 @@ describe("cari qiymət qaydaları", () => {
     expect((await getProduct(product.id)).body.minimum).toBeNull();
   });
 
-  it("THIRD_PARTY kanalı minimuma düşmür", async () => {
-    const store = await makeStore("a");
+  it("THIRD_PARTY (Bravo/Wolt) qiyməti kataloqda görünür və məhsul minimumuna daxildir", async () => {
+    const store = await makeStore("bravo");
     const product = await makeProduct();
     const offer = await makeOffer(store.id, product.id, "THIRD_PARTY");
     await addPrice(offer.id, "1.00");
-    expect((await getProduct(product.id)).body.minimum).toBeNull();
+    const catalog = await request(app).get("/products");
+    expect(catalog.body.data[0].prices).toMatchObject([
+      { store: { slug: "bravo" }, channel: "THIRD_PARTY", price: "1.00" },
+    ]);
+    expect((await getProduct(product.id)).body.minimum.price).toBe("1.00");
   });
 
   it("demo rejimi yalnız FIXTURE datanı görür", async () => {
@@ -93,6 +98,38 @@ describe("cari qiymət qaydaları", () => {
     await addPrice(offer.id, "2.00");
     await prisma.store.update({ where: { id: store.id }, data: { isActive: false } });
     expect((await getProduct(product.id)).body.minimum).toBeNull();
+  });
+});
+
+describe("son bilinən qiymət (yalnız göstəriş)", () => {
+  it("təzə qiymət yoxdursa köhnəsi lastKnown-da görünür, amma minimum null qalır", async () => {
+    const { product, offer } = await oneOffer();
+    await addPrice(offer.id, "3.50", { observedAt: hoursAgo(100), sampleHour: hoursAgo(100), oldPrice: "5.00" });
+    const res = await getProduct(product.id);
+    expect(res.body.offers).toEqual([]);
+    expect(res.body.minimum).toBeNull();
+    expect(res.body.lastKnown).toHaveLength(1);
+    expect(res.body.lastKnown[0]).toMatchObject({ price: "3.50" });
+    expect(res.body.lastKnown[0].oldPrice).toBeNull(); // köhnə qiymət endirim kimi göstərilmir
+    const list = await request(app).get("/products");
+    expect(list.body.data[0].prices).toEqual([]);
+    expect(list.body.data[0].lastKnown[0]).toMatchObject({ price: "3.50" });
+  });
+
+  it("təzə qiymət varsa lastKnown boşdur", async () => {
+    const { product, offer } = await oneOffer();
+    await addPrice(offer.id, "2.00");
+    const res = await getProduct(product.id);
+    expect(res.body.lastKnown).toEqual([]);
+    const list = await request(app).get("/products");
+    expect(list.body.data[0].lastKnown).toEqual([]);
+  });
+
+  it("stokda olmayan və ya şərtli qiymət köhnə kimi də göstərilmir", async () => {
+    const { product, offer } = await oneOffer();
+    await addPrice(offer.id, "3.50", { availability: "OUT_OF_STOCK", observedAt: hoursAgo(100), sampleHour: hoursAgo(100) });
+    const res = await getProduct(product.id);
+    expect(res.body.lastKnown).toEqual([]);
   });
 });
 
@@ -137,5 +174,35 @@ describe("GET /deals", () => {
     const res = await request(app).get("/deals");
     expect(res.body.total).toBe(1);
     expect(res.body.data[0]).toMatchObject({ price: "2.00", oldPrice: "3.00" });
+  });
+});
+
+describe("bir market eyni malı bir neçə dəfə yazıbsa", () => {
+  const price = (store: string, value: string, old: string | null = null): CurrentPrice => ({
+    productId: "p",
+    offerId: `${store}-${value}`,
+    channel: "WEB",
+    store: { id: store, slug: store, name: store },
+    price: new Db.Decimal(value),
+    oldPrice: old ? new Db.Decimal(old) : null,
+    stockConfirmed: false,
+    observedAt: new Date(),
+    sourceUrl: "https://example.com",
+  });
+  const shown = (offers: CurrentPrice[], store: string) =>
+    cheapestPerStore(offers).filter((o) => o.store.id === store).map((o) => o.price.toFixed(2));
+
+  it("başqa marketlərin qiymətinə yaxın olan qalır, köhnə ucuz elan gizlənir", () => {
+    const offers = [price("a", "7.00"), price("a", "13.99"), price("b", "13.50"), price("c", "14.20")];
+    expect(shown(offers, "a")).toEqual(["13.99"]);
+  });
+
+  it("endirimli qiymət yox, endirimsiz qiymət tutuşdurulur", () => {
+    const offers = [price("a", "9.00", "14.00"), price("a", "10.00"), price("b", "11.00", "14.10")];
+    expect(shown(offers, "a")).toEqual(["9.00"]);
+  });
+
+  it("başqa market yoxdursa ən ucuzu qalır", () => {
+    expect(shown([price("a", "13.99"), price("a", "12.75")], "a")).toEqual(["12.75"]);
   });
 });

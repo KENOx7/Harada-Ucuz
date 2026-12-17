@@ -15,6 +15,7 @@ export default defineConfig({
       DATA_MODE: "live",
       JWT_SECRET: "test-only-secret-not-used-anywhere-else",
       AUTH_RATE_LIMIT: "1000", // limit ayrıca testdə yoxlanılır
+      ENABLED_SOURCES: "", // testlər heç vaxt real sayta sorğu göndərmir
     },
     globalSetup: "./tests/global-setup.ts",
     fileParallelism: false, // bütün fayllar eyni bazanı istifadə edir

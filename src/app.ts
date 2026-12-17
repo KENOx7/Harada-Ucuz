@@ -10,6 +10,7 @@ import { rejectNullCharInJson, rejectNullCharInUrl } from "./middleware/null-cha
 import { adminRouter } from "./routes/admin.routes.js";
 import { authRouter } from "./routes/auth.routes.js";
 import { basketRouter } from "./routes/basket.routes.js";
+import { categoryRouter } from "./routes/category.routes.js";
 import { dealRouter } from "./routes/deal.routes.js";
 import { productRouter } from "./routes/product.routes.js";
 import { storeRouter } from "./routes/store.routes.js";
@@ -19,7 +20,17 @@ export const app = express();
 // Proxy arxasında rate limit istifadəçinin real IP-sini görsün.
 app.set("trust proxy", env.TRUST_PROXY_HOPS);
 
-app.use(helmet());
+// Məhsul şəkilləri marketlərin öz serverindən göstərilir.
+const imageHosts = [
+  "https://bazarstore.az",
+  "https://b7x9kq.arazmarket.az",
+  "https://obafiles.blob.core.windows.net",
+  "https://neptun.az",
+  "https://imageproxy.wolt.com",
+  "https://wolt-menu-images-cdn.wolt.com",
+  "https://consumer-static-assets.wolt.com",
+];
+app.use(helmet({ contentSecurityPolicy: { directives: { "img-src": ["'self'", "data:", ...imageHosts] } } }));
 app.use(cors({ origin: env.CORS_ORIGIN ?? false }));
 app.use(rejectNullCharInUrl);
 app.use(express.json({ limit: "100kb", reviver: rejectNullCharInJson }));
@@ -31,10 +42,13 @@ app.get("/health", async (_req, res) => {
 });
 
 app.use("/docs", swaggerUi.serve, swaggerUi.setup(openApiDocument));
+// Sadə veb sayt: / (kataloq) və /admin.html (uyğunlaşdırma yoxlaması).
+app.use(express.static("public"));
 
 app.use("/auth", authRouter);
 app.use("/stores", storeRouter);
 app.use("/products", productRouter);
+app.use("/categories", categoryRouter);
 app.use("/deals", dealRouter);
 app.use("/me/baskets", basketRouter);
 app.use("/admin", adminRouter);

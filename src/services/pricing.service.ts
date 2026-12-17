@@ -1,4 +1,4 @@
-import { Prisma } from "../lib/prisma.js";
+import { Prisma, type Channel } from "../lib/prisma.js";
 import { env } from "../lib/env.js";
 import { prisma } from "../lib/prisma.js";
 
@@ -12,6 +12,7 @@ export function allowedProvenance(dataMode = env.DATA_MODE) {
 export type CurrentPrice = {
   productId: string;
   offerId: string;
+  channel: Channel;
   store: { id: string; slug: string; name: string };
   price: Prisma.Decimal;
   oldPrice: Prisma.Decimal | null;
@@ -24,13 +25,14 @@ export type CurrentPrice = {
 export async function findCurrentOffers(
   productIds?: string[],
   dataMode = env.DATA_MODE,
+  { includeThirdParty = true, ignoreFreshness = false } = {},
 ): Promise<CurrentPrice[]> {
   const offers = await prisma.storeOffer.findMany({
     where: {
       productId: productIds ? { in: productIds } : { not: null },
       product: { isActive: true },
       store: { isActive: true },
-      channel: { in: ["WEB", "PDF", "MANUAL"] }, // THIRD_PARTY müqayisəyə girmir
+      channel: includeThirdParty ? undefined : { in: ["WEB", "PDF", "MANUAL"] },
     },
     include: {
       store: { select: { id: true, slug: true, name: true } },
@@ -50,13 +52,14 @@ export async function findCurrentOffers(
     if (!allowed.includes(latest.provenance)) continue;
     if (latest.availability === "OUT_OF_STOCK") continue;
     if (latest.discountCondition !== null) continue; // kart/üzv şərti olan qiymət
-    if (now - latest.observedAt.getTime() >= FRESH_MS) continue;
+    if (!ignoreFreshness && now - latest.observedAt.getTime() >= FRESH_MS) continue;
     if (latest.validFrom && latest.validFrom.getTime() > now) continue;
     if (latest.validTo && latest.validTo.getTime() <= now) continue;
 
     result.push({
       productId: offer.productId!,
       offerId: offer.id,
+      channel: offer.channel,
       store: offer.store,
       price: latest.currentPrice,
       oldPrice: latest.oldPrice,
@@ -68,22 +71,52 @@ export async function findCurrentOffers(
   return result;
 }
 
-// Bir marketin eyni məhsula bir neçə offer-i varsa, ən ucuzu qalır
-// (qiymət bərabərdirsə, stoku təsdiqlənən).
+// YALNIZ göstəriş üçün: təzə qiyməti olmayan məhsulların marketlər üzrə son bilinən qiyməti.
+// Müqayisədə, minimumda və səbətdə istifadə EDİLMİR; qiymət yenilənənə qədər köhnəsi tarixi ilə görünür.
+export async function findLastKnownPrices(productIds: string[], dataMode = env.DATA_MODE) {
+  if (productIds.length === 0) return [];
+  const all = await findCurrentOffers(productIds, dataMode, { ignoreFreshness: true });
+  return cheapestPerStore(all).map((p) => ({ ...toPriceDto(p), oldPrice: null, channel: p.channel, productId: p.productId }));
+}
+
+// Hər marketdən bir qiymət qalır.
+// Market eyni malı bir neçə dəfə yazıbsa (köhnəsini silmədən yenisini əlavə edib),
+// endirimsiz qiyməti BAŞQA marketlərinkinə ən yaxın olan elan seçilir, qalanı göstərilmir.
+// Müqayisəyə başqa market yoxdursa, ən ucuzu qalır. Bərabərlikdə ucuz, sonra stoku təsdiqlənən.
 export function cheapestPerStore(offers: CurrentPrice[]): CurrentPrice[] {
-  const best = new Map<string, CurrentPrice>();
+  const byProduct = new Map<string, Map<string, CurrentPrice[]>>();
   for (const offer of offers) {
-    const key = `${offer.productId}:${offer.store.id}`;
-    const current = best.get(key);
-    const better =
-      !current ||
-      offer.price.lt(current.price) ||
-      (offer.price.eq(current.price) && offer.stockConfirmed && !current.stockConfirmed);
-    if (better) best.set(key, offer);
+    const stores = byProduct.get(offer.productId) ?? new Map<string, CurrentPrice[]>();
+    stores.set(offer.store.id, [...(stores.get(offer.store.id) ?? []), offer]);
+    byProduct.set(offer.productId, stores);
   }
-  return [...best.values()].sort(
-    (a, b) => a.price.comparedTo(b.price) || a.store.slug.localeCompare(b.store.slug),
-  );
+
+  const chosen: CurrentPrice[] = [];
+  for (const stores of byProduct.values()) {
+    for (const [storeId, own] of stores) {
+      const others = [...stores]
+        .filter(([id]) => id !== storeId)
+        .map(([, list]) => Prisma.Decimal.min(...list.map(regularPrice)));
+      const usual = others.length ? median(others) : null;
+      const distance = (o: CurrentPrice) => (usual ? regularPrice(o).minus(usual).abs() : new Prisma.Decimal(0));
+      own.sort(
+        (a, b) =>
+          distance(a).comparedTo(distance(b)) ||
+          a.price.comparedTo(b.price) ||
+          Number(b.stockConfirmed) - Number(a.stockConfirmed),
+      );
+      chosen.push(own[0]);
+    }
+  }
+  return chosen.sort((a, b) => a.price.comparedTo(b.price) || a.store.slug.localeCompare(b.store.slug));
+}
+
+const regularPrice = (offer: CurrentPrice) => offer.oldPrice ?? offer.price;
+
+function median(values: Prisma.Decimal[]) {
+  const sorted = [...values].sort((a, b) => a.comparedTo(b));
+  const middle = Math.floor(sorted.length / 2);
+  return sorted.length % 2 ? sorted[middle] : sorted[middle - 1].plus(sorted[middle]).dividedBy(2);
 }
 
 export function toPriceDto(offer: CurrentPrice) {

@@ -8,7 +8,43 @@ Azərbaycan supermarketlərində məhsul qiymətlərini, endirimləri, qiymət t
 
 ## Məlumat haqqında vacib qeyd
 
-Layihədə **real market datası yoxdur** və real market adapteri yazılmayıb: heç bir marketdən məlumatı təkrar istifadə etmək üçün icazə alınmayıb. Qiymətləri ADMIN əl ilə daxil edir (`MANUAL`).
+Heç bir marketdən məlumatı təkrar istifadə etmək üçün **yazılı icazə alınmayıb**. Qiymətləri ADMIN əl ilə daxil edir (`MANUAL`). Bazarstore, Araz, OBA və Bravo-nun Wolt kataloqu üçün tədris məqsədli scraper-lər **defolt olaraq bağlıdır**.
+
+## Real data çəkmək (lokal)
+
+`.env` faylına `ENABLED_SOURCES=bazarstore,araz,oba` yaz, sonra:
+
+```powershell
+npm run import:source
+```
+
+Marketlərin kataloqları oxunur (şəkillərlə; sorğular arasında fasilə var, bir neçə dəqiqə çəkir). Sonda uyğunlaşdırma botu avtomatik işləyir. Yalnız botu işlətmək üçün: `npm run match`.
+
+Bravo Koroğlu kataloqunu çəkmək üçün `.env` faylındakı `ENABLED_SOURCES` siyahısına `bravo` əlavə et və `npm run import:source -- bravo` işə sal. Qiymətlər Wolt satış kanalına (`THIRD_PARTY`) aiddir. Çəkili məhsullarda qiymət 1 kq üçündür.
+
+## Veb sayt
+
+`npm run dev` işləyərkən http://localhost:3000/ açılır (telefon və kompüter üçün):
+
+- **Kataloq:** axtarış, sürətli seçimlər, populyar məhsullar (ən çox marketdə olanlar birinci). Hər kartda ən ucuz qiymət rəf etiketi kimi, digər marketlər ondan nə qədər baha olduğu ilə göstərilir;
+- **Məhsul səhifəsi:** marketlər üzrə qiymət, endirim, 90 günlük qiymət qrafiki;
+- **Endirimlər:** köhnə və yeni qiymət;
+- **Səbət** (qeydiyyatdan sonra, backend-də saxlanır): hamısını bir marketdən almaq və ya hər məhsulu ən ucuz yerdən almaq, qənaət məbləği, marketlər üzrə alış planı;
+- http://localhost:3000/admin.html: ADMIN eyni mal ola biləcək məhsulları qrup halında yoxlayır.
+
+Qiymətlər 48 saatdan köhnədirsə sayt “Hazırda qiymət yoxdur” göstərir, ona görə nümayişdən əvvəl `npm run import:source -- <market>` işlət.
+
+**İmportu sürətləndirmək.** Adminin yoxlama səhifəsində cütləri həll etdikdən sonra yalnız bir marketdə qalan təklifləri blokla: `npm run block:single` (quru rejim, neçə təklif bloklanacağını göstərir), sonra `npm run block:single -- --apply`. Heç nə silinmir; import bloklanmış təklifləri yenidən çəkmir, yeni təkliflər isə həmişə işlənir. Yeni təklif başqa marketdəki məhsula bağlanarsa, blok avtomatik açılır. Geri qaytarmaq: `npm run block:single -- --unblock-all`.
+
+## Uyğunlaşdırma botu
+
+- Eyni ölçü və eyni sözlər (sıra, böyük hərf, `ə/e`, tire, `turşu/turşusu` fərqi sayılmır) → bir məhsul.
+- Bir tərəfdə yalnız mənanı dəyişməyən söz artıqdırsa (`paket`, `şüşə`, `su`, `çay`…) → yenə bir məhsul.
+- Bir tərəfdə mənalı söz artıqdırsa (`Duo`, `Gül`) və oxşarlıq 60%+ olarsa → ADMIN-dən soruşulur.
+- Hər iki tərəfdə fərqli söz varsa (`Limonlu` / `Kakaolu`) → ayrı məhsullardır, soruşulmur.
+- Bir neçə namizəd varsa və ya ADMIN “Səhv” deyibsə, avtomatik birləşdirilmir.
+- Ölçüsü bilinməyən mal bağlanmır.
+- Bağlanmış təklifə bot bir daha toxunmur; növbəti importda yalnız qiymət yenilənir.
 
 ## Docker ilə işə salmaq
 
@@ -59,6 +95,7 @@ Nümunə: [.env.example](.env.example). `.env` faylı git-ə düşmür.
 | `PORT` | xeyr (3000) | Server portu |
 | `DATA_MODE` | xeyr (`live`) | `live`: `LIVE` + `MANUAL`; `demo`: yalnız `FIXTURE` |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | ilk ADMIN üçün | Parol ən azı 8 simvol |
+| `ENABLED_SOURCES` | xeyr (boş) | Açılan real mənbələr: `bazarstore`, `araz`, `oba`, `bravo` |
 | `CORS_ORIGIN` | xeyr | İcazəli frontend ünvanı; boşdursa CORS bağlıdır |
 | `TRUST_PROXY_HOPS` | xeyr (0) | Qarşıdakı proxy sayı (Render-də 1) |
 | `AUTH_RATE_LIMIT` | xeyr (20) | Bir IP-dən 15 dəqiqədə `/auth` sorğusu |
@@ -85,12 +122,12 @@ Tam sənəd: [docs/source-audit.md](docs/source-audit.md) (11.12.2026).
 
 | Market | Adapter | Səbəb |
 |---|---|---|
-| Bazarstore | deaktiv, PENDING | icazə yoxdur; texniki cəhətdən ən uyğunu |
-| Araz | deaktiv, PENDING | icazə yoxdur; istifadə şərtləri tapılmayıb |
-| OBA | deaktiv, PENDING | icazə yoxdur; sabit məhsul kodu yoxdur |
-| Bravo | deaktiv, BLOCKED | icazə yoxdur; yalnız flipbook və Wolt |
+| Bazarstore | defolt bağlı, PENDING | scraper var, yazılı icazə yoxdur |
+| Araz | defolt bağlı, PENDING | scraper var, yazılı icazə yoxdur |
+| OBA | defolt bağlı, PENDING | scraper var, yazılı icazə yoxdur |
+| Bravo | defolt deaktiv | Wolt üzərindən Koroğlu filialının kataloqu |
 
-Real mənbədən import olunan sətir sayı: **0**.
+Lokal tam import (12.12.2026): Bazarstore **7752**, OBA **2913**, Araz **1891** təklif. Canlı serverdə real mənbə açılmayıb.
 
 ## Məlumat məhdudiyyətləri
 
@@ -104,7 +141,7 @@ Real mənbədən import olunan sətir sayı: **0**.
 
 - Register həmişə `USER` yaradır. Başqasının səbəti `404` qaytarır.
 - Offer məhsula avtomatik yalnız dəqiq uyğunluqla bağlanır: eyni GTIN (qablaşdırma ziddiyyəti olmadan) və ya tək namizəd üzrə eyni brend + ad/variant + ölçü + vahid.
-- Müqayisədə hər offer-in yalnız **son** qiyməti sayılır. 48 saatdan köhnə, stokda olmayan, müddəti bitmiş, şərtli və üçüncü tərəf (`THIRD_PARTY`) qiymətləri sayılmır.
+- Müqayisədə hər offer-in yalnız **son** qiyməti sayılır. 48 saatdan köhnə, stokda olmayan, müddəti bitmiş, şərtli qiymətləri sayılmır. Bravo-nun Wolt (`THIRD_PARTY`) qiyməti müqayisəyə daxildir.
 - Bir marketdən alışın cəmi yalnız bütün məhsullar orada varsa hesablanır; əks halda `missingItems` qaytarılır.
 - Status kodları: `400` səhv input, `401` giriş yoxdur, `403` rol çatmır, `404` tapılmadı, `409` konflikt, `429` çox sorğu.
 - Xəta formatı: `{ "error": { "code": "...", "message": "..." } }`.
@@ -121,7 +158,7 @@ npm run typecheck
 npm run build
 ```
 
-13 test faylı, 211 test. Biznes qaydaları ([plan, bölmə 6](capstone-plan-updated.md)) üzrə:
+17 test faylı, 297 test. Biznes qaydaları ([plan, bölmə 6](capstone-plan-updated.md)) üzrə:
 
 | # | Qayda | Test faylları |
 |---|---|---|
@@ -180,7 +217,7 @@ Repoda [render.yaml](render.yaml) var.
 - [x] README
 - [x] Render canlı URL
 - [x] `docs/er.png`, `docs/source-audit.md`, `CLAUDE.md`
-- [ ] İki real market mənbəyi — **edilməyib**: yazılı icazə yoxdur (hədəf idi)
+- [ ] İki real market mənbəyi — scraper-lər var (Bazarstore, Araz, OBA), amma yazılı icazə hələ yoxdur
 
 ## Struktur
 

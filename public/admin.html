@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="az">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Admin — uyğunlaşdırma yoxlaması</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;600;700;800&display=swap">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header>
+    <h1>Uyğunlaşdırma yoxlaması</h1>
+    <a href="/">Kataloq</a>
+  </header>
+  <main>
+    <form id="login" class="login">
+      <input id="email" type="email" placeholder="Admin email" required>
+      <input id="password" type="password" placeholder="Parol" required>
+      <button>Daxil ol</button>
+      <p id="loginError" class="muted"></p>
+    </form>
+
+    <section id="panel" hidden>
+      <div class="toolbar">
+        <select id="kind">
+          <option value="SUGGESTED">Şübhəlilər (bot birləşdirməyib)</option>
+          <option value="AUTO">Botun birləşdirdikləri</option>
+        </select>
+        <select id="statusFilter">
+          <option value="pending">Yoxlanmayıb</option>
+          <option value="correct">Düz dediklərim</option>
+          <option value="wrong">Səhv dediklərim</option>
+        </select>
+        <span id="count" class="muted"></span>
+      </div>
+      <div id="reviews"></div>
+    </section>
+  </main>
+  <script type="module" src="/admin.js"></script>
+</body>
+</html>

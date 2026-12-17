@@ -23,6 +23,7 @@ const product = (extra: Partial<Product> = {}): Product => ({
   packUnit: "ML",
   gtin: GTIN,
   isActive: true,
+  category: null,
   createdAt: new Date(),
   ...extra,
 });

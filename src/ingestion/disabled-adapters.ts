@@ -33,8 +33,8 @@ export const disabledAdapters = new Map<string, DisabledAdapter>([
   [
     "bravo",
     {
-      status: "BLOCKED",
-      reason: "Təkrar istifadə icazəsi yoxdur, veb kataloq da yoxdur (yalnız flipbook). Onlayn mağazası Wolt-dur (üçüncü tərəf).",
+      status: "PENDING",
+      reason: "Bravo-nun Wolt kataloqunu ENABLED_SOURCES siyahısında bravo ilə aktiv etmək olar.",
     },
   ],
 ]);

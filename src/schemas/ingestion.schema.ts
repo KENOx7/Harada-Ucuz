@@ -22,6 +22,7 @@ export const normalizedOfferSchema = z
     rawGtin: text.optional(),
     rawSize: text.optional(),
     sourceUrl: z.url({ protocol: /^https$/ }),
+    imageUrl: z.url({ protocol: /^https$/ }).max(500).optional(),
     currentPrice: price,
     oldPrice: price.optional(),
     discountCondition: text.optional(),

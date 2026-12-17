@@ -200,6 +200,48 @@ Yazılı icazə olmadığı üçün **heç bir real adapter yazılmayıb**. Dör
 
 **Real mənbədən import olunan sətir sayı: 0** (offer: 0, qiymət müşahidəsi: 0). Parser testi də yoxdur, çünki istifadəsinə icazə verilmiş nümunə yoxdur.
 
+## Bazarstore scraper-i (12.12.2026)
+
+**Qərar (layihə sahibi):** yazılı icazə hələ olmasa da, tədris məqsədilə məhdud nümunə çəkilsin. İcazə statusu dəyişməyib (**PENDING**).
+
+Məhdudiyyətlər:
+- Defolt olaraq bağlıdır; yalnız `ENABLED_SOURCES=bazarstore` ilə açılır. Canlı (Render) serverdə açılmayıb.
+- Yalnız `robots.txt`-in qadağan etmədiyi 5 kateqoriya səhifəsi, hərəsindən 2 səhifə (cəmi ən çox 10 sorğu, aralarında 2 saniyə).
+- Scraper özünü `SerfeliSebet-student-project/0.1` adı ilə tanıdır; login, CAPTCHA və ya başqa məhdudiyyət aşılmır.
+- Məhsul səhifələri açılmır, ona görə barkod və stok yoxdur (`availability = UNKNOWN`).
+- Qiymətlər onlayn kanal qiymətidir.
+
+**İlk lokal import:** 200 təklif oxundu, 198 yazıldı, 2 təkrar, 0 rədd. Brend 198, ölçü 191, köhnə qiymət 49 sətirdə var. Hamısı hələ məhsulla eşləşməyib.
+
+## Araz scraper-i (12.12.2026)
+
+Bazarstore ilə eyni qərar və məhdudiyyətlər: yazılı icazə yoxdur (**PENDING**), defolt olaraq bağlıdır (`ENABLED_SOURCES=araz`), canlı serverdə açılmayıb.
+
+- Yalnız `/az/categories/…?page=N` səhifələri (5 kateqoriya × 2 səhifə = 10 sorğu, aralarında 2 saniyə). `/api/` və `/_next/` ünvanlarına sorğu göndərilmir.
+- Məlumat səhifənin HTML-inə daxil edilmiş Next.js məlumatından oxunur (audit zamanı PENDING olan “JavaScript-siz HTML” sualı: **CONFIRMED**, qiymətlər HTML-dədir).
+- Səhifələnmə `?page=N` ilə işləyir (**CONFIRMED**), amma səhifələr qismən üst-üstə düşür.
+- `is_discount=true` olanda `discount_price` cari, `sales_price` köhnə qiymətdir.
+- Brend və stok sahəsi yoxdur; `barcode` sahəsi daxili koddur, GTIN deyil.
+
+**İlk lokal import:** 280 təklif oxundu, 208 yazıldı, 72 təkrar, 0 rədd. Ölçü 188, köhnə qiymət 65 sətirdə var.
+
+## Tam kataloq çəkilişi (12.12.2026)
+
+Sahibin qərarı ilə yuxarıdakı 10 səhifəlik nümunə genişləndirildi: Bazarstore-un 8, Araz-ın 14 kateqoriyası axırıncı səhifəsinə qədər oxunur (ən çox 600 səhifə, sorğular arasında 0.8 saniyə), hər məhsul üçün bir şəkil ünvanı saxlanır (şəkil yüklənmir). Yuxarıdakı “10 sorğu” və “2 saniyə” limitləri artıq qüvvədə deyil. İcazə statusu dəyişməyib: **PENDING**, yalnız lokal.
+
+Nəticə: Bazarstore 7752, Araz 1891 təklif; 188 məhsul hər iki marketdə avtomatik tapıldı, 298 şübhəli cüt ADMIN yoxlamasını gözləyir.
+
+## OBA scraper-i (12.12.2026)
+
+Sahibin qərarı ilə, digərləri ilə eyni şərtlərlə: yazılı icazə yoxdur (**PENDING**), defolt bağlıdır (`ENABLED_SOURCES=oba`), yalnız lokal.
+
+- Yalnız açıq `/products/?start=N` səhifəsi (saytın “Daha çoxuna bax” düyməsinin sorğusu), sorğular arasında 0.8 saniyə. `robots.txt` yalnız `/wp-admin/` qadağan edir.
+- Bir sorğuya 24 məhsul gəlir (**CONFIRMED**); saytın düyməsi 30 addımla getdiyi üçün bəzi məhsulları buraxır.
+- SKU və məhsul URL-i yoxdur: açar kimi məhsulun adı istifadə olunur. Ad dəyişsə, yeni təklif yaranacaq.
+- Endirim və üzv qiyməti veb kataloqda göstərilmir. Sıfır qiymətli test yazıları rədd edilir.
+
+**İlk lokal import:** 2913 təklif, 1902-sinin şəkli var.
+
 ## Açıq qalanlar (PENDING)
 
 - Hər marketdən təkrar istifadə icazəsi (e-poçt ilə soruşmaq; cavabı bura əlavə etmək).

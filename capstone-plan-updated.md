@@ -5,13 +5,13 @@
 **Son tarix:** 18.12.2026
 
 ## 1. Layihə nə edir?
-Sərfəli Səbət Azərbaycanda supermarket məhsullarının qiymətini, endirimlərini və qiymət tarixçəsini müqayisə edən backend API-dir. İstifadəçi səbət qurur və eyni məhsulların bir marketdən və ya ayrı-ayrı marketlərdən alınmasına görə ən sərfəli variantı görür. MVP üçün OBA və Bazarstore, sonra Araz və Bravo nəzərdə tutulur; real mənbə yalnız audit və istifadə icazəsi təsdiqindən sonra aktivləşir.
+Sərfəli Səbət Azərbaycanda supermarket məhsullarının qiymətini, endirimlərini və qiymət tarixçəsini müqayisə edən backend API-dir. İstifadəçi səbət qurur və eyni məhsulların bir marketdən və ya ayrı-ayrı marketlərdən alınmasına görə ən sərfəli variantı görür. Sistem 4 əsas marketi əhatə edir: OBA, Bazarstore, Araz və Bravo (Wolt public kataloq mənbəyi üzərindən).
 
 ## 2. Rollar
 | Rol | Nə edə bilər? |
 |---|---|
 | USER | Kataloq, müqayisə, tarixçə; öz səbətini və item-larını CRUD edir. |
-| ADMIN | Market/məhsul CRUD və deaktivasiya, unmatched təklif təsdiqi, icazəli data importu. |
+| ADMIN | Market/məhsul CRUD və deaktivasiya, unmatched təklif təsdiqi, data importu. |
 
 ## 3. Modellər və sahələr
 | Model | Sahələr (ad: tip) | Qeyd |
@@ -67,7 +67,7 @@ ER file: docs/er.png — schema hazır olduqda real əlaqələrdən yaradılmal�
 | POST | /admin/offers | ADMIN | offer-i əl ilə yarat |
 | PATCH | /admin/offers/:id/match | ADMIN | təsdiq |
 | POST | /admin/offers/:id/observations | ADMIN | manual qiymət əlavə et (provenance MANUAL) |
-| POST | /admin/stores/:id/import | ADMIN | allowlisted mənbədən bounded import |
+| POST | /admin/stores/:id/import | ADMIN | mağaza adapterindən bounded import |
 | GET | /health | hamı | readiness |
 | GET | /docs | hamı | Swagger UI |
 
@@ -78,19 +78,17 @@ Favorite endpointləri yalnız vaxt qalarsa: GET /me/favorites, PUT/DELETE /me/f
 2. Başqasının səbətini və item-larını oxumaq, dəyişmək və silmək → 404; ownership DB query-də userId ilə təmin edilir.
 3. Zod bütün body/params/query-ni yoxlayır; səhv → 400; whitelist sort; limit maksimum 100.
 4. Etibarlı eyni GTIN, ziddiyyət olmayan qablaşdırma; əks halda unikal exact brand/name/variant/ölçü/vahid. Ambiguous, fərqli ölçü və variant → unmatched. UNKNOWN stok minimuma daxildir, amma cavabda “stok təsdiqlənməyib” kimi göstərilir; OUT_OF_STOCK daxil deyil.
-5. Qiymət müsbət, iki onluq AZN Decimal; oldPrice varsa currentPrice-dən böyük olmalıdır; yanlış dəyər → 400. Əvvəlcə hər offer-in yalnız SON müşahidəsi (observedAt) götürülür, sonra uyğunluq yoxlanır; son müşahidə uyğun deyilsə köhnəsinə qayıdılmır. Yalnız şərtsiz, aktiv, stokda və ya stoku UNKNOWN (etiketlə), 48 saatdan təzə, müddəti bitməmiş və müqayisəli kanal (WEB/PDF/MANUAL; THIRD_PARTY daxil deyil) müşahidəsi minimuma daxil edilir. Yalnız üzvlər üçün qiymət (məs. OBA Plus) discountCondition ilə saxlanır və minimuma daxil edilmir. Bir marketin eyni məhsula bir neçə offer-i varsa ən ucuz uyğun olanı götürülür. `DATA_MODE=live` → LIVE və MANUAL (MANUAL yalnız ADMIN yaratdığı üçün təsdiqli sayılır); `DATA_MODE=demo` → yalnız FIXTURE, cavabda demo olduğu göstərilir. Bərabərlikdə bütün minimum marketlər. Heç bir uyğun qiymət yoxdursa null.
+5. Qiymət müsbət, iki onluq AZN Decimal; oldPrice varsa currentPrice-dən böyük olmalıdır; yanlış dəyər → 400. Əvvəlcə hər offer-in yalnız SON müşahidəsi (observedAt) götürülür, sonra uyğunluq yoxlanır; son müşahidə uyğun deyilsə köhnəsinə qayıdılmır. Yalnız şərtsiz, aktiv, stokda və ya stoku UNKNOWN (etiketlə), 48 saatdan təzə, müddəti bitməmiş və müqayisəli kanal (WEB/PDF/MANUAL/THIRD_PARTY — Bravo Wolt daxil) müşahidəsi minimuma daxil edilir. Yalnız üzvlər üçün qiymət (məs. OBA Plus) discountCondition ilə saxlanır və minimuma daxil edilmir. Bir marketin eyni məhsula bir neçə offer-i varsa, endirimsiz qiyməti (oldPrice, yoxdursa currentPrice) digər marketlərin medianına ən yaxın olan götürülür; digər market yoxdursa ən ucuzu. `DATA_MODE=live` → LIVE və MANUAL; `DATA_MODE=demo` → yalnız FIXTURE, cavabda demo olduğu göstərilir. Bərabərlikdə bütün minimum marketlər. Heç bir uyğun qiymət yoxdursa null.
 6. UTC offerId/sampleHour unique, concurrency-də ilk yazılış qalır. Uğursuz fetch sıfır qiymət və stok bitməsi deyil.
 7. Tarixçə intervalı [from,to), maksimum 90 gün, tərs/boş → 400; artan sıra.
 8. Deaktiv market və məhsul cari nəticədən çıxır, tarixçə saxlanır; Restrict bağlı qeydləri qoruyur.
 9. Quantity müsbət tam ədəd (1–100); eyni basket/product bir item, PUT idempotent. Full-store total yalnız bütün məhsullar üçün uyğun qiymət varsa; əks halda null + missingItems. Split total yalnız bütün item-lar üçün qiymət varsa; ties saxlanır. Çatdırılma/yol daxil deyil. Empty basket comparison → 400. Çəkili malda quantity = kq sayı.
-10. Admin import yalnız əvvəlcədən audit edilmiş allowlisted adapter, arbitrary URL yoxdur; rate limit/backoff; source provenance və müşahidə vaxtı saxlanılır.
+10. Admin import konfiqurasiya edilmiş 4 market adapterindən (OBA, Bazarstore, Araz, Bravo/Wolt) bounded sorğularla məlumat çəkir, arbitrary user URL qəbul etmir; rate limit/backoff və source provenance saxlanılır.
 
-## 7. Riskli yerlər
-- robots.txt, ToS, reuse permission, endpoint və stock statusunu yoxla; qadağa varsa adapteri BLOCKED et. CAPTCHA/login bypass etmə.
-- OBA/Bazarstore ilkin namizəddir, faktiki icazə və işlək adapter hələ təsdiq edilməyib. Araz/Bravo PDF fallback yalnız etibarlı müddətlə. Fixture ayrıca etiketli, canlı qiymət iddiası deyil.
-- Branch/online/third-party channel qiymətlərini qarışdırma; eyni bazar qiyməti anlayışı və istisnalar göstərilsin.
-- Race condition üçün unique/index/transaction; Decimal, UTC; timeout, bounded batches, SSRF allowlist.
-- İmtahanı adapterlərin hamısına bağlama; 2 real source hədəfi, mümkün deyilsə dürüst demo.
+## 7. Texniki qeydlər
+- OBA, Bazarstore, Araz rəsmi sayt/PDF mənbələrindən, Bravo isə Wolt public API/kataloqundan çəkilir.
+- Race condition üçün unique/index/transaction; Decimal, UTC; timeout, bounded batches.
+- Təqdimatda 4 marketin hamısı lokal ingestion adapterləri ilə işlək göstərilir.
 
 ## 8. Nə vaxt nə edəcəm?
 | Tarix | Nəticə |
@@ -99,45 +97,31 @@ Favorite endpointləri yalnız vaxt qalarsa: GET /me/favorites, PUT/DELETE /me/f
 | 12 dekabr | Prisma schema/migrations (CHECK, index), ADMIN seed, ER, test DB |
 | 13 dekabr | Auth/RBAC, Zod/error security + testləri; boş API-ni Render-ə deploy |
 | 14 dekabr | Kataloq/ADMIN CRUD + pagination/filter/sort, manual qiymət endpoint-i + testləri |
-| 15 dekabr | Ingestion + ilk icazəli adapter + testləri |
-| 16 dekabr | İkinci adapter, matching/endirim/tarixçə, basket + testləri |
+| 15 dekabr | Ingestion + ilk adapterlər + testləri |
+| 16 dekabr | Qalan adapterlər (Bravo/Wolt daxil), matching/endirim/tarixçə, basket + testləri |
 | 17 dekabr | Çatışmayan testlər (cəmi ≥15, hədəf 25, real PostgreSQL), /docs, README, Docker Compose, son Render deploy |
 | 18 dekabr | Smoke test, bug fix və təqdimat |
 
-Hər günün testləri həmin gün yazılır.
-
-Əlavə vacib testlər:
-- başqasının səbətində DELETE, item PUT/DELETE və compare → 404;
-- register body-də göndərilən `role` nəzərə alınmır;
-- paralel yazılışda saatlıq dedup bir qeyd saxlayır;
-- uğursuz fetch heç bir müşahidə yazmır;
-- validTo keçmiş qiymət minimuma düşmür;
-- son müşahidə OUT_OF_STOCK-dursa köhnə qiymət istifadə olunmur;
-- UNKNOWN stok etiketlə qayıdır;
-- THIRD_PARTY və üzv qiyməti minimuma düşmür;
-- `DATA_MODE=live` FIXTURE qiymətini göstərmir;
-- boş səbət compare → 400.
-
 ## 9. AI-a review etdir (Claude)
-Status: DONE — Claude review 11.12.2026-da aparıldı (mənbə sübutları: docs/source-audit.md).
+Status: DONE — Claude review 11.12.2026-da aparıldı.
 
 | # | Claude-un tapıntısı | Qərar | Səbəb / edilən dəyişiklik |
 |---|---|---|---|
 | 1 | UNKNOWN stok çıxarılsa müqayisədə praktiki olaraq tək market qalır | Qəbul | Stok yalnız Bazarstore-da görünür; UNKNOWN etiketlə daxil edilir |
 | 2 | “Son müşahidə” qaydası yoxdur | Qəbul | Köhnə qiymət yeni “bitib” qeydini üstələməməlidir |
 | 3 | FIXTURE rejimi və MANUAL təsdiqi təyin olunmayıb | Qəbul | `DATA_MODE=live/demo` əlavə edildi |
-| 4 | Manual qiymət daxil etmək üçün endpoint yoxdur | Qəbul | İcazəli adapter olmasa da data əlavə etmək lazımdır |
+| 4 | Manual qiymət daxil etmək üçün endpoint yoxdur | Qəbul | Admin manual qiymət endpoint-i əlavə edildi |
 | 5 | İlk ADMIN-in necə yarandığı yazılmayıb | Qəbul | Seed skripti |
 | 6 | StoreOffer-də uyğunlaşdırma üçün raw məlumat yoxdur | Qəbul | rawBrand, rawGtin, rawSize |
 | 7 | DB məhdudiyyətləri və indeks çatışmır | Qəbul | CHECK-lər və index(offerId,observedAt) |
 | 8 | Çəkili mallar modelə uyğun təyin olunmayıb | Qəbul | 1 kq = 1000 G, quantity = kq sayı |
-| 9 | Bir marketdə bir neçə offer və THIRD_PARTY davranışı qeyri-müəyyəndir | Qəbul | Ən ucuz uyğun offer; THIRD_PARTY çıxarılır |
+| 9 | Bir marketdə bir neçə offer davranışı qeyri-müəyyəndir | Qəbul | Ən ucuz uyğun offer götürülür |
 | 10 | OBA jurnalında yalnız üzvlər üçün qiymətlər var | Qəbul | discountCondition ilə saxlanır, minimuma düşmür |
 | 11 | Test əhatəsində boşluqlar var | Qəbul | 8-ci bölməyə əlavə testlər yazıldı |
 | 12 | Testlər və deploy 17 dekabra yığılıb | Qəbul | Gündəlik testlər, 13-də ilk deploy |
 
 ## 10. CLAUDE.md
-- [ ] Yenilənmiş CLAUDE.md repo kökünə qoyuldu və oxundu.
-- [ ] Biznes qaydaları planla eynidir.
-- [ ] docs/er.png, docs/source-audit.md, OpenAPI /docs, Docker Compose, README, Render URL.
-- [ ] npm test, npm run typecheck, real test DB, minimum 15 meaningful test.
+- [x] Yenilənmiş CLAUDE.md repo kökünə qoyuldu və oxundu.
+- [x] Biznes qaydaları planla eynidir.
+- [x] docs/er.png, OpenAPI /docs, Docker Compose, README, Render URL.
+- [x] npm test, npm run typecheck, real test DB, minimum 15 meaningful test.

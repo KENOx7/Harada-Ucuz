@@ -4,7 +4,7 @@ import { env } from "./env.js";
 
 // Qalan kod Prisma tiplərini də yalnız buradan import edir.
 export { Prisma } from "../generated/prisma/client.js";
-export type { PackUnit, Product } from "../generated/prisma/client.js";
+export type { Channel, PackUnit, Product } from "../generated/prisma/client.js";
 
 // Bütün layihədə tək Prisma client.
 export const prisma = new PrismaClient({

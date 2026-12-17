@@ -7,11 +7,15 @@ import { AppError, NotFoundError } from "../lib/errors.js";
 import { prisma } from "../lib/prisma.js";
 import { normalizedOfferSchema, type ImportInput, type NormalizedOffer } from "../schemas/ingestion.schema.js";
 import { findMatch } from "./matching.service.js";
+import { ignoredSourceKeys, unblockMatchedOffers } from "./offer-block.service.js";
+
+const WRITE_CONCURRENCY = 8;
 
 const MAX_PAGES = 20;
 const MAX_ERRORS = 20;
 
-export async function importFromStore(storeId: string, { maxItems }: ImportInput) {
+// maxPages yalnız lokal skriptdən dəyişdirilir; API həmişə default limitlə işləyir.
+export async function importFromStore(storeId: string, { maxItems }: ImportInput, maxPages = MAX_PAGES) {
   const store = await prisma.store.findFirst({ where: { id: storeId, isActive: true } });
   if (!store) throw new NotFoundError("Aktiv market tapılmadı");
 
@@ -26,7 +30,9 @@ export async function importFromStore(storeId: string, { maxItems }: ImportInput
     throw new AppError(409, "NO_APPROVED_ADAPTER", "Bu market üçün təsdiqlənmiş adapter yoxdur");
   }
 
-  const counts = { received: 0, saved: 0, duplicates: 0, rejected: 0 };
+  const counts = { received: 0, saved: 0, duplicates: 0, rejected: 0, blocked: 0 };
+  // Bloklanmış (tək marketdə qalan) təkliflər yenidən yazılmır; yeni təkliflər isə həmişə işlənir.
+  const ignored = await ignoredSourceKeys(store.id, adapter.channel);
   const errors: { sourceKey?: string; message: string }[] = [];
   const addError = (message: string, sourceKey?: string) => {
     if (errors.length < MAX_ERRORS) errors.push({ sourceKey, message });
@@ -36,7 +42,7 @@ export async function importFromStore(storeId: string, { maxItems }: ImportInput
   let hasMore = true;
   let fetchFailed = false;
 
-  for (let page = 1; hasMore && page <= MAX_PAGES && counts.received < maxItems; page++) {
+  for (let page = 1; hasMore && page <= maxPages && counts.received < maxItems; page++) {
     if (page > 1) await sleep(adapter.delayMs ?? 1000);
 
     let result;
@@ -56,19 +62,23 @@ export async function importFromStore(storeId: string, { maxItems }: ImportInput
     // Bu səhifədən bir hissə limitə görə kənarda qaldı.
     hasMore = result.hasMore || batch.length < result.offers.length;
 
-    for (const raw of batch) {
+    const handle = async (raw: (typeof batch)[number]) => {
       counts.received++;
       const parsed = normalizedOfferSchema.safeParse(raw);
       if (!parsed.success) {
         counts.rejected++;
         const issue = parsed.error.issues[0];
         addError(`${issue.path.join(".") || "təklif"}: ${issue.message}`, readSourceKey(raw));
-        continue;
+        return;
+      }
+      if (ignored.has(parsed.data.sourceKey)) {
+        counts.blocked++;
+        return;
       }
       if (!isAllowedUrl(parsed.data.sourceUrl, adapter.allowedHosts)) {
         counts.rejected++;
         addError("sourceUrl icazəli host-da deyil", parsed.data.sourceKey);
-        continue;
+        return;
       }
       try {
         const written = await saveOffer(store.id, adapter, parsed.data, observedAt);
@@ -79,8 +89,16 @@ export async function importFromStore(storeId: string, { maxItems }: ImportInput
         counts.rejected++;
         addError("Bazaya yazmaq alınmadı", parsed.data.sourceKey);
       }
+    };
+
+    // Səhifədəki təkliflər qısa dəstələrlə paralel yazılır (əvvəl bir-bir yazılırdı).
+    for (let i = 0; i < batch.length; i += WRITE_CONCURRENCY) {
+      await Promise.all(batch.slice(i, i + WRITE_CONCURRENCY).map(handle));
     }
   }
+
+  // Yeni təklif bloklanmış məhsula bağlanıbsa, məhsul artıq 2+ marketdədir: bloku açılır.
+  if (counts.saved > 0) await unblockMatchedOffers();
 
   const failed = fetchFailed || counts.rejected > 0;
   return {
@@ -112,6 +130,7 @@ async function saveOffer(storeId: string, adapter: StoreAdapter, offer: Normaliz
     rawGtin: offer.rawGtin ?? null,
     rawSize: offer.rawSize ?? null,
     sourceUrl: offer.sourceUrl,
+    imageUrl: offer.imageUrl ?? null,
     lastSeenAt: observedAt,
   };
 

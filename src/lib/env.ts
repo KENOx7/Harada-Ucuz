@@ -10,6 +10,11 @@ const envSchema = z.object({
   CORS_ORIGIN: z.url().optional(),
   // Serverin qarşısındakı proxy sayı (Render-də 1, lokalda 0).
   TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(5).default(0),
+  // Aktiv edilən real mənbələr, vergüllə (məs. "bazarstore"). Boşdursa hamısı bağlıdır.
+  ENABLED_SOURCES: z
+    .string()
+    .default("")
+    .transform((v) => v.split(",").map((s) => s.trim()).filter(Boolean)),
   // Bir IP-dən 15 dəqiqədə /auth sorğularının limiti.
   AUTH_RATE_LIMIT: z.coerce.number().int().positive().default(20),
 });

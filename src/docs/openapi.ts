@@ -1,7 +1,9 @@
 import { z } from "zod";
+import { CATEGORY_SLUGS } from "../services/category.service.js";
 import { loginSchema, registerSchema } from "../schemas/auth.schema.js";
 import { basketSchema, itemSchema } from "../schemas/basket.schema.js";
 import { importSchema } from "../schemas/ingestion.schema.js";
+import { groupDecisionSchema, verdictSchema } from "../schemas/match.schema.js";
 import { createOfferSchema, manualObservationSchema, matchOfferSchema } from "../schemas/offer.schema.js";
 import { createProductSchema, updateProductSchema } from "../schemas/product.schema.js";
 import { createStoreSchema, updateStoreSchema } from "../schemas/store.schema.js";
@@ -129,13 +131,17 @@ export const openApiDocument = {
       }),
     },
     "/stores": { get: operation("Kataloq", "Aktiv marketlər", { example: responses.stores }) },
+    "/categories": { get: operation("Kataloq", "Kateqoriyalar və hazırda qiyməti olan məhsul sayı", { example: responses.categories }) },
     "/products": {
       get: operation("Kataloq", "Məhsul siyahısı", { example: responses.products,
         parameters: [
           query("q", text, false, "Adda axtarış"),
           query("brand", text),
+          query("multiStore", { type: "string", enum: ["true", "false"] }, false, "Yalnız 2+ marketdə olanlar"),
+          query("category", { type: "string", enum: [...CATEGORY_SLUGS] }, false, "Kateqoriya (GET /categories)"),
+          query("priced", { type: "string", enum: ["true", "false"] }, false, "Yalnız hazırda təzə qiyməti olanlar"),
           ...page,
-          query("sortBy", { type: "string", enum: ["name", "createdAt"], default: "name" }),
+          query("sortBy", { type: "string", enum: ["name", "createdAt", "popular"], default: "name" }, false, "popular: marketlərin sayı, sonra səbətlərdə olma sayı (order=desc ilə)"),
           query("order", { type: "string", enum: ["asc", "desc"], default: "asc" }),
         ],
         errors: [400],
@@ -233,6 +239,44 @@ export const openApiDocument = {
         access: "admin",
         parameters: [id],
         requestBody: body(updateProductSchema, requests.updateProduct),
+        errors: [400, 404, 409],
+      }),
+    },
+    "/admin/matches": {
+      get: operation("Admin", "Uyğunlaşdırmaların yoxlama siyahısı", {
+        example: responses.matches,
+        access: "admin",
+        parameters: [
+          query("status", { type: "string", enum: ["pending", "correct", "wrong"], default: "pending" }),
+          query("kind", { type: "string", enum: ["AUTO", "SUGGESTED"] }),
+          ...page,
+        ],
+        errors: [400],
+      }),
+    },
+    "/admin/match-groups": {
+      get: operation("Admin", "Şübhəli uyğunluqlar, eyni mal bir qrupda", {
+        example: responses.matchGroups,
+        access: "admin",
+        parameters: [...page],
+        errors: [400],
+      }),
+      post: operation("Admin", "Qrupdan eyni mal olanları birləşdir", {
+        example: responses.groupDecision,
+        access: "admin",
+        requestBody: body(groupDecisionSchema, requests.groupDecision),
+        errors: [400, 409],
+      }),
+    },
+    "/admin/matches/run": {
+      post: operation("Admin", "Uyğunlaşdırma botunu işə sal", { example: responses.matchRun, access: "admin" }),
+    },
+    "/admin/matches/{id}": {
+      post: operation("Admin", "Uyğunlaşdırma düzdür / səhvdir", {
+        example: responses.verdict,
+        access: "admin",
+        parameters: [id],
+        requestBody: body(verdictSchema, requests.verdict),
         errors: [400, 404, 409],
       }),
     },

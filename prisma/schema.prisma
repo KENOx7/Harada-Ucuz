@@ -64,9 +64,12 @@ model Product {
   packUnit    PackUnit
   gtin        String?      @unique
   isActive    Boolean      @default(true)
+  category    String? // category.service.ts-dəki slug; null = hələ təyin olunmayıb
   createdAt   DateTime     @default(now()) @db.Timestamptz(3)
   offers      StoreOffer[]
   basketItems BasketItem[]
+
+  @@index([category])
 }
 
 // Store ↔ Product (N:M). productId null = hələ uyğunlaşdırılmayıb.
@@ -81,13 +84,18 @@ model StoreOffer {
   rawSize      String?
   sourceUrl    String
   channel      Channel
+  imageUrl     String?
   lastSeenAt   DateTime           @db.Timestamptz(3)
+  ignoredAt    DateTime?          @db.Timestamptz(3) // doludursa: import bu təklifi yenidən çəkmir (tək marketdə qalan məhsul)
   store        Store              @relation(fields: [storeId], references: [id], onDelete: Restrict)
   product      Product?           @relation(fields: [productId], references: [id], onDelete: Restrict)
   observations PriceObservation[]
+  reviews      MatchReview[]      @relation("reviewOffer")
+  otherReviews MatchReview[]      @relation("reviewOther")
 
   @@unique([storeId, channel, sourceKey])
   @@index([productId])
+  @@index([storeId, ignoredAt])
 }
 
 model PriceObservation {
@@ -127,4 +135,32 @@ model BasketItem {
   product   Product @relation(fields: [productId], references: [id], onDelete: Restrict)
 
   @@id([basketId, productId])
+}
+
+// Botun etdiyi və ya şübhəli saydığı uyğunlaşdırma; ADMIN "düz" / "səhv" deyir.
+enum MatchKind {
+  AUTO
+  SUGGESTED
+}
+
+enum MatchVerdict {
+  CORRECT
+  WRONG
+}
+
+model MatchReview {
+  id           String        @id @default(uuid()) @db.Uuid
+  offerId      String        @db.Uuid
+  otherOfferId String        @db.Uuid
+  kind         MatchKind
+  score        Int // adların oxşarlığı, faizlə
+  verdict      MatchVerdict?
+  note         String?
+  createdAt    DateTime      @default(now()) @db.Timestamptz(3)
+  reviewedAt   DateTime?     @db.Timestamptz(3)
+  offer        StoreOffer    @relation("reviewOffer", fields: [offerId], references: [id], onDelete: Cascade)
+  otherOffer   StoreOffer    @relation("reviewOther", fields: [otherOfferId], references: [id], onDelete: Cascade)
+
+  @@unique([offerId, otherOfferId])
+  @@index([verdict])
 }

@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="az">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A — Qiymət etiketi</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sofia+Sans:wght@400;600;700&family=Sofia+Sans+Extra+Condensed:wght@800&display=swap">
+<style>
+  :root { --ink:#17202a; --tag:#ffd60a; --paper:#fff; --shelf:#e9edf0; --red:#c8102e; --muted:#5c6975; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--shelf); color:var(--ink); font:16px/1.4 "Sofia Sans", system-ui, sans-serif; }
+  header { background:var(--tag); padding:28px 20px 22px; }
+  .wrap { max-width:1120px; margin:0 auto; }
+  h1 { font:800 clamp(40px,7vw,72px)/.95 "Sofia Sans Extra Condensed", sans-serif; margin:0 0 16px; }
+  input { width:100%; max-width:620px; font:600 20px "Sofia Sans", sans-serif; padding:14px 18px; border:3px solid var(--ink); border-radius:4px; background:var(--paper); }
+  .chips { display:flex; gap:8px; flex-wrap:wrap; margin-top:12px; }
+  .chip { font:600 15px "Sofia Sans", sans-serif; border:2px solid var(--ink); background:transparent; border-radius:99px; padding:5px 14px; cursor:pointer; }
+  .chip:hover { background:var(--ink); color:var(--tag); }
+  main { padding:18px 20px 120px; }
+  #status { color:var(--muted); }
+  #grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(230px,1fr)); gap:16px; }
+  article { background:var(--paper); display:flex; flex-direction:column; border-radius:4px; overflow:hidden; }
+  .img { height:150px; width:100%; object-fit:contain; padding:12px; }
+  .nophoto { display:grid; place-items:center; color:var(--muted); }
+  h2 { font-size:15px; margin:0; padding:0 12px 10px; flex:1; font-weight:600; }
+  .label { background:var(--tag); padding:8px 12px; display:flex; align-items:flex-end; justify-content:space-between; gap:8px; }
+  .big { font:800 52px/.9 "Sofia Sans Extra Condensed", sans-serif; }
+  .where { text-align:right; font-weight:700; }
+  .where s { display:block; font-weight:400; color:var(--red); }
+  ul { list-style:none; margin:0; padding:8px 12px; }
+  li { display:flex; justify-content:space-between; color:var(--muted); }
+  li a { color:inherit; }
+  .add { border:0; border-top:2px dashed #cfd6db; background:var(--paper); padding:11px; font:700 15px "Sofia Sans", sans-serif; cursor:pointer; }
+  .add:hover { background:var(--ink); color:#fff; }
+  #bar { position:fixed; left:0; right:0; bottom:0; background:var(--ink); color:#fff; padding:14px 20px; }
+  #bar b { color:var(--tag); }
+  :focus-visible { outline:3px solid var(--red); outline-offset:2px; }
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <h1>Hansı marketdə ucuzdur?</h1>
+  <input id="search" type="search" placeholder="Məhsul axtar, məsələn: yoqurt" aria-label="Məhsul axtar">
+  <div id="chips" class="chips"></div>
+</div></header>
+<main class="wrap">
+  <p id="status"></p>
+  <div id="grid"></div>
+</main>
+<div id="bar" hidden><div class="wrap" id="summary"></div></div>
+<script type="module" src="a.js"></script>
+</body>
+</html>

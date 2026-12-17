@@ -27,7 +27,7 @@ afterAll(() => prisma.$disconnect());
 describe("deaktiv adapterlər", () => {
   it("auditdəki 4 marketin hamısı deaktivdir və aktiv adapter yoxdur", () => {
     expect([...disabledAdapters.keys()].sort()).toEqual(["araz", "bazarstore", "bravo", "oba"]);
-    expect(disabledAdapters.get("bravo")?.status).toBe("BLOCKED");
+    expect(disabledAdapters.get("bravo")?.status).toBe("PENDING");
     expect(adapters.size).toBe(0);
   });
 
