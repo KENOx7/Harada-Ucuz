@@ -44,6 +44,10 @@ app.get("/health", async (_req, res) => {
 app.use("/docs", swaggerUi.serve, swaggerUi.setup(openApiDocument));
 // Sadə veb sayt: / (kataloq) və /admin.html (uyğunlaşdırma yoxlaması).
 app.use(express.static("public"));
+// Təmiz linklər (/mehsul/ad-id, /sebet ...): brauzer birbaşa açanda da sayt səhifəsi gəlsin.
+app.get(["/mehsul/*rest", "/endirimler", "/sebet", "/giris", "/profil"], (_req, res) => {
+  res.sendFile("index.html", { root: "public" });
+});
 
 app.use("/auth", authRouter);
 app.use("/stores", storeRouter);

@@ -24,6 +24,43 @@ function logo(slug) {
 const dot = (slug) => el("span", { className: "dot", style: `background:${colorOf(slug)}` });
 
 const filters = { q: "", multi: false, category: "" };
+
+// ---------- Təmiz linklər: /mehsul/ad-id, /endirimler, /sebet, /?q=süd ----------
+const AZ = { "ə": "e", "ı": "i", "ö": "o", "ü": "u", "ş": "s", "ç": "c", "ğ": "g", "İ": "i" };
+const slugOf = (name) =>
+  String(name ?? "")
+    .replace(/[əıöüşçğİ]/gi, (ch) => AZ[ch] ?? AZ[ch.toLowerCase()] ?? ch)
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 60)
+    .replace(/-+$/, "");
+const productPath = (product) => `/mehsul/${[slugOf(product.name), product.id].filter(Boolean).join("-")}`;
+const UUID_END = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const idFromSegment = (segment = "") => segment.match(UUID_END)?.[0] ?? segment;
+const SPA_PATH = /^\/(mehsul\/[^/]+|endirimler|sebet|giris|profil)?\/?$/;
+
+function catalogUrl() {
+  const query = new URLSearchParams();
+  if (filters.q) query.set("q", filters.q);
+  if (filters.category) query.set("kateqoriya", filters.category);
+  if (filters.multi) query.set("coxmarket", "1");
+  const text = query.toString();
+  return text ? `/?${text}` : "/";
+}
+
+function readFilters() {
+  const query = new URLSearchParams(location.search);
+  filters.q = query.get("q") ?? "";
+  filters.category = query.get("kateqoriya") ?? "";
+  filters.multi = query.get("coxmarket") === "1";
+}
+
+// Səhifəni yenidən yükləmədən keçid: ünvan sətri dəyişir, geri düyməsi işləyir.
+function go(path, { replace = false } = {}) {
+  if (path !== location.pathname + location.search) history[replace ? "replaceState" : "pushState"](null, "", path);
+  onRoute();
+}
 let categories = []; // [{ slug, name, count }]
 let token = localStorage.getItem("userToken");
 let basket = null; // { id, items: [{ productId, quantity, product: { name } }] }
@@ -136,7 +173,7 @@ async function authed(path, options = {}) {
   } catch (err) {
     if (err.status === 401) {
       setToken(null);
-      location.hash = "#/giris";
+      go("/giris");
     }
     throw err;
   }
@@ -158,7 +195,7 @@ async function changeQuantity(product, wanted) {
   if (!token) {
     sessionStorage.setItem("pending", product.id);
     toast("Səbət üçün əvvəlcə daxil ol");
-    location.hash = "#/giris";
+    go("/giris");
     return;
   }
   try {
@@ -332,7 +369,7 @@ function card(product) {
     { className: "card" },
     el(
       "a",
-      { href: `#/mehsul/${product.id}`, "aria-label": product.name },
+      { href: productPath(product), "aria-label": product.name },
       topRow(best ? top : [], off),
       el("div", { className: "media" }, photo(product.imageUrl, "img", best?.store?.slug ?? prices[0]?.store?.slug)),
       el("div", { className: "name", textContent: product.name }),
@@ -396,6 +433,7 @@ async function catalogPage(id) {
   const toggle = el("input", { type: "checkbox", checked: filters.multi });
   toggle.onchange = () => {
     filters.multi = toggle.checked;
+    history.replaceState(null, "", catalogUrl());
     render();
   };
   const root = el(
@@ -499,7 +537,7 @@ function dealCard(deal) {
     { className: "card" },
     el(
       "a",
-      { href: `#/mehsul/${product.id}`, "aria-label": product.name },
+      { href: productPath(product), "aria-label": product.name },
       topRow([{ store: deal.store, channel: "WEB" }], off),
       el("div", { className: "media" }, photo(deal.imageUrl, "img", deal.store?.slug)),
       el("div", { className: "name", textContent: product.name }),
@@ -701,6 +739,7 @@ async function productPage(id, productId) {
   document.title = `${product.name} | Sərfəli Səbət`;
 
   const nameOf = (slug) => labels.get(slug) ?? slug;
+  if (id === renderId) history.replaceState(null, "", productPath(product));
   const fresh = product.offers.map((o) => ({ ...o, channel: o.channel ?? "WEB" }));
   const stale = !fresh.length && (product.lastKnown?.length ?? 0) > 0;
   const offers = stale ? product.lastKnown.map((o) => ({ ...o, oldPrice: null, channel: "WEB" })) : fresh;
@@ -712,7 +751,7 @@ async function productPage(id, productId) {
   const chart = historyChart(past.data, nameOf);
 
   view.replaceChildren(
-    el("a", { className: "back", href: "#/" }, icon("back"), "Kataloq"),
+    el("a", { className: "back", href: "/" }, icon("back"), "Kataloq"),
     el(
       "div",
       { className: "pdp" },
@@ -766,13 +805,13 @@ function plan(items) {
 
 async function basketPage(id) {
   if (!token) {
-    view.replaceChildren(emptyState("Səbətin hələ yoxdur", "Səbət qurmaq və marketləri müqayisə etmək üçün daxil ol.", el("a", { className: "btn solid", href: "#/giris", textContent: "Daxil ol" })));
+    view.replaceChildren(emptyState("Səbətin hələ yoxdur", "Səbət qurmaq və marketləri müqayisə etmək üçün daxil ol.", el("a", { className: "btn solid", href: "/giris", textContent: "Daxil ol" })));
     return;
   }
   await loadBasket();
   if (id !== renderId) return;
   if (!basket.items.length) {
-    view.replaceChildren(emptyState("Səbətin boşdur", "Məhsul axtar və “Səbətə at” düyməsini bas, hamısının harada ən ucuz olduğunu göstərərik.", el("a", { className: "btn solid", href: "#/", textContent: "Məhsula bax" })));
+    view.replaceChildren(emptyState("Səbətin boşdur", "Məhsul axtar və “Səbətə at” düyməsini bas, hamısının harada ən ucuz olduğunu göstərərik.", el("a", { className: "btn solid", href: "/", textContent: "Məhsula bax" })));
     return;
   }
 
@@ -800,7 +839,7 @@ async function basketPage(id) {
       "div",
       { className: "line" },
       photo(detail?.imageUrl),
-      el("div", { className: "what" }, el("a", { href: `#/mehsul/${item.productId}`, textContent: item.name }), el("span", { textContent: item.unitPrice ? `${money(item.unitPrice)} × ${item.quantity}` : "Qiyməti tapılmadı" })),
+      el("div", { className: "what" }, el("a", { href: productPath({ id: item.productId, name: item.name }), textContent: item.name }), el("span", { textContent: item.unitPrice ? `${money(item.unitPrice)} × ${item.quantity}` : "Qiyməti tapılmadı" })),
       el(
         "div",
         { className: "ctrl" },
@@ -926,7 +965,7 @@ function authPage() {
       const pending = sessionStorage.getItem("pending");
       sessionStorage.removeItem("pending");
       if (pending) await changeQuantity({ id: pending, name: meta.get(pending)?.name ?? "" }, quantityOf(pending) + 1);
-      location.hash = pending ? "#/sebet" : "#/";
+      go(pending ? "/sebet" : "/");
     } catch (err) {
       error.textContent = err.message;
       submit.disabled = false;
@@ -943,14 +982,14 @@ function accountPage() {
       "div",
       { className: "account" },
       el("h2", { className: "title", textContent: "Hesabım" }),
-      el("a", { className: "btn", href: "#/sebet", textContent: `Səbətim${count ? ` (${count} məhsul)` : ""}` }),
+      el("a", { className: "btn", href: "/sebet", textContent: `Səbətim${count ? ` (${count} məhsul)` : ""}` }),
       roleOf(token) === "ADMIN" ? el("a", { className: "btn", href: "/admin.html", textContent: "Admin: uyğunlaşdırma yoxlaması" }) : null,
       el("button", {
         textContent: "Çıxış",
         onclick: () => {
           setToken(null);
           toast("Hesabdan çıxdın");
-          location.hash = "#/";
+          go("/");
         },
       }),
     ),
@@ -959,11 +998,12 @@ function accountPage() {
 
 // ---------- Naviqasiya ----------
 
-const currentPage = () => location.hash.split("/")[1] ?? "";
+const currentPage = () => location.pathname.split("/")[1] ?? "";
 
 async function render() {
   const id = ++renderId;
-  const [, page = "", param] = location.hash.split("/");
+  const [, page = "", param] = location.pathname.split("/");
+  if (page === "") readFilters();
   document.body.dataset.page = page || "catalog";
   document.title = "Sərfəli Səbət";
   $("chips").hidden = page !== "";
@@ -972,7 +1012,7 @@ async function render() {
     else link.removeAttribute("aria-current");
   }
   try {
-    if (page === "mehsul") await productPage(id, param);
+    if (page === "mehsul") await productPage(id, idFromSegment(param));
     else if (page === "sebet") await basketPage(id);
     else if (page === "endirimler") await dealsPage(id);
     else if (page === "giris") authPage();
@@ -994,8 +1034,11 @@ function syncCategories() {
 function setCategory(slug) {
   filters.category = filters.category === slug ? "" : slug;
   syncCategories();
-  if (currentPage() !== "") location.hash = "#/";
-  else render();
+  if (currentPage() !== "") go(catalogUrl());
+  else {
+    history.replaceState(null, "", catalogUrl());
+    render();
+  }
 }
 
 // Kateqoriya süzgəci: yalnız hazırda qiyməti olan məhsulu olan kateqoriyalar görünür.
@@ -1018,8 +1061,11 @@ function setSearch(text) {
   filters.q = text.trim();
   $("search").value = filters.q;
   for (const b of $("chips").children) b.setAttribute("aria-pressed", String(b.textContent === filters.q));
-  if (currentPage() !== "") location.hash = "#/";
-  else render();
+  if (currentPage() !== "") go(catalogUrl());
+  else {
+    history.replaceState(null, "", catalogUrl());
+    render();
+  }
 }
 
 let timer;
@@ -1038,14 +1084,31 @@ $("chips").replaceChildren(
 );
 
 let previous = currentPage();
-addEventListener("hashchange", () => {
+function onRoute() {
   const page = currentPage();
   if (previous === "") catalog.scrollY = scrollY;
   restoreCatalog = page === "" && previous === "mehsul";
   previous = page;
   if (!restoreCatalog) scrollTo(0, 0);
   render();
+}
+addEventListener("popstate", onRoute);
+
+// Daxili linklərə basanda səhifə yenilənmir; ctrl/cmd ilə yeni tabda açılır.
+document.addEventListener("click", (event) => {
+  const link = event.target instanceof Element ? event.target.closest("a[href]") : null;
+  if (!link || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || link.target) return;
+  const url = new URL(link.href, location.href);
+  if (url.origin !== location.origin || !SPA_PATH.test(url.pathname)) return;
+  event.preventDefault();
+  go(url.pathname + url.search);
 });
+
+// Köhnə #/mehsul/... linkləri də işləsin.
+if (location.hash.startsWith("#/")) history.replaceState(null, "", location.hash.slice(1));
+readFilters();
+for (const b of $("chips").children) b.setAttribute("aria-pressed", String(b.textContent === filters.q));
+$("search").value = filters.q;
 
 syncUi();
 loadBasket().catch(() => {});
