@@ -89,7 +89,7 @@ export function Header() {
       <header className="bar">
         <div className="wrap bar-in">
           <Link className="logo" href="/" aria-label="Sərfəli Səbət, ana səhifə">
-            <svg viewBox="0 0 24 24" width={26} height={26} {...svgProps}><path d="M3 9h18l-2 11H5z" /><path d="M8 9l3-5" /><path d="M16 9l-3-5" /></svg>
+            <svg viewBox="0 0 24 24" width={28} height={28} {...svgProps}><path d="M3.5 12.2V4.5a1 1 0 0 1 1-1h7.7l8.6 8.6a1.4 1.4 0 0 1 0 2l-6.7 6.7a1.4 1.4 0 0 1-2 0z" fill="currentColor" stroke="none" /><circle cx="8.2" cy="8.2" r="1.7" fill="#0c3a44" stroke="none" /></svg>
             <span>Sərfəli Səbət</span>
           </Link>
           <Suspense fallback={<div className="search-box"><form className="search" /></div>}>

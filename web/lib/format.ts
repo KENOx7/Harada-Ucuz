@@ -1,3 +1,5 @@
+// Server və brauzer eyni yazsın deyə (toLocaleString fərqli ola bilər): 12 345
+export const count = (n: any) => String(Math.round(Number(n))).replace(/\B(?=(\d{3})+(?!\d))/g, "\u202f");
 export const money = (value: any) => `${Number(value).toFixed(2)} ₼`;
 
 // Hər marketin öz rəngi var: kartda, qrafikdə və səbətdə eyni rəng onu tanıdır.

@@ -2,28 +2,22 @@
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
+import { count } from "@/lib/format";
 import { ProductCard } from "./Card";
+import { CategoryIcon } from "./CategoryIcon";
 import { Empty, PagedGrid } from "./Grid";
 
-// Kateqoriya kartları: şəkil əvəzinə emoji, qısa ad.
-const CATEGORY_CARD: Record<string, [string, string]> = {
-  "meyve-terevez": ["🍎", "Meyvə və tərəvəz"],
-  "sud-yumurta": ["🥛", "Süd və yumurta"],
-  "et-kolbasa": ["🥩", "Ət və kolbasa"],
-  baliq: ["🐟", "Balıq"],
-  corek: ["🍞", "Çörək"],
-  bakaliya: ["🌾", "Ərzaq"],
-  "quru-meyve-qoz": ["🥜", "Quru meyvə"],
-  "cay-qehve": ["☕", "Çay və qəhvə"],
-  icki: ["🧃", "İçkilər"],
-  sirniyyat: ["🍫", "Şirniyyat"],
-  donmus: ["🍦", "Dondurulmuş"],
-  alkoqol: ["🍷", "Alkoqollu"],
-  temizlik: ["🧴", "Təmizlik"],
-  gigiyena: ["🧼", "Gigiyena"],
-  ushaq: ["🧸", "Uşaq"],
-  heyvan: ["🐾", "Ev heyvanları"],
-  diger: ["🛒", "Digər"],
+// Kateqoriya kartları: qısa ad (ikon CategoryIcon-dadır).
+const SHORT: Record<string, string> = {
+  "meyve-terevez": "Meyvə, tərəvəz", "sud-yumurta": "Süd, yumurta", "et-kolbasa": "Ət, kolbasa", baliq: "Balıq", corek: "Çörək",
+  bakaliya: "Ərzaq", "quru-meyve-qoz": "Quru meyvə", "cay-qehve": "Çay, qəhvə", icki: "İçkilər", sirniyyat: "Şirniyyat",
+  donmus: "Dondurulmuş", alkoqol: "Alkoqollu", temizlik: "Təmizlik", gigiyena: "Gigiyena", ushaq: "Uşaq", heyvan: "Ev heyvanları", diger: "Digər",
+};
+
+// Hər kateqoriyanın öz yumşaq rəng çaları (ikon fonunda).
+const HUE: Record<string, number> = {
+  "meyve-terevez": 110, "sud-yumurta": 200, "et-kolbasa": 355, baliq: 190, corek: 35, bakaliya: 45, "quru-meyve-qoz": 25, "cay-qehve": 20,
+  icki: 170, sirniyyat: 330, donmus: 205, alkoqol: 290, temizlik: 180, gigiyena: 250, ushaq: 50, heyvan: 15, diger: 160,
 };
 
 export function Catalog() {
@@ -54,13 +48,13 @@ export function Catalog() {
   return (
     <>
       {categories.length ? (
-        <nav className="wrap cat-cards" aria-label="Kateqoriyalar">
+        <nav className="wrap cat-cards" aria-label="Kateqoriyalar" id="kateqoriyalar">
           {categories.map((c) => {
-            const [icon, label] = CATEGORY_CARD[c.slug] ?? ["🛒", c.name];
             return (
-              <button key={c.slug} type="button" title={c.name} aria-pressed={category === c.slug} onClick={() => go({ kateqoriya: category === c.slug ? "" : c.slug })}>
-                <span className="cat-icon" aria-hidden="true">{icon}</span>
-                <span className="cat-name">{label}</span>
+              <button key={c.slug} type="button" title={c.name} aria-pressed={category === c.slug} onClick={() => go({ kateqoriya: category === c.slug ? "" : c.slug })} style={{ ["--hue" as any]: HUE[c.slug] ?? 160 }}>
+                <span className="cat-icon"><CategoryIcon slug={c.slug} /></span>
+                <span className="cat-name">{SHORT[c.slug] ?? c.name}</span>
+                <span className="cat-count">{count(c.count)}</span>
               </button>
             );
           })}
