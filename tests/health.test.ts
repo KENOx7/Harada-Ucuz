@@ -24,3 +24,8 @@ it.each(["/mehsul/ankara-bulgur-800qr-26b9e2c0-b2d1-4510-9135-050f6ee8931d", "/s
   expect(res.headers["content-type"]).toMatch(/html/);
   expect(res.text).toContain("Sərfəli Səbət");
 });
+
+it("açıq GET sorğular keşlənir, səbət və admin yox", async () => {
+  expect((await request(app).get("/products?limit=1")).headers["cache-control"]).toMatch(/s-maxage=120/);
+  expect((await request(app).get("/me/baskets")).headers["cache-control"]).toBeUndefined();
+});

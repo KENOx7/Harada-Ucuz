@@ -50,6 +50,11 @@ app.get(["/mehsul/*rest", "/endirimler", "/sebet", "/giris", "/profil"], (_req, 
 });
 
 app.use("/auth", authRouter);
+// Açıq oxuma sorğuları qısa müddət keşlənir (data yalnız import zamanı dəyişir): Vercel/brauzer təkrar sorğuda bazaya getmir.
+app.use(["/stores", "/products", "/categories", "/deals"], (req, res, next) => {
+  if (req.method === "GET") res.set("Cache-Control", "public, max-age=30, s-maxage=120, stale-while-revalidate=600");
+  next();
+});
 app.use("/stores", storeRouter);
 app.use("/products", productRouter);
 app.use("/categories", categoryRouter);
