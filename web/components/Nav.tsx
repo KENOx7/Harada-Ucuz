@@ -5,6 +5,7 @@ import { Suspense, useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import { money, productPath } from "@/lib/format";
 import { useApp } from "./Provider";
+import { Photo } from "./ui";
 
 const svgProps = { fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true } as const;
 
@@ -64,7 +65,11 @@ function SearchBox() {
             <>
               {items.map((p) => (
                 <Link key={p.id} href={productPath(p)} className="suggest-item" onClick={() => setOpen(false)}>
-                  <span>{p.name}</span>
+                  <Photo url={p.imageUrl} slug={p.prices[0]?.store?.slug} className="suggest-img" />
+                  <span className="suggest-text">
+                    <span>{p.name}</span>
+                    {p.prices.length > 1 ? <small>{`${p.prices.length} marketdə`}</small> : p.prices[0] ? <small>{p.prices[0].store.name}</small> : null}
+                  </span>
                   {p.prices[0] ? <b>{money(p.prices[0].price)}</b> : null}
                 </Link>
               ))}

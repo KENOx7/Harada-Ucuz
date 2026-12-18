@@ -175,6 +175,17 @@ describe("GET /deals", () => {
     expect(res.body.total).toBe(1);
     expect(res.body.data[0]).toMatchObject({ price: "2.00", oldPrice: "3.00" });
   });
+
+  it("minDiscount: yalnız ən azı o qədər faiz endirimli olanlar; səhv dəyər 400", async () => {
+    const store = await makeStore("a");
+    for (const [price, old] of [["2.00", "4.00"], ["2.00", "3.00"], ["2.00", "2.50"]]) {
+      await addPrice((await makeOffer(store.id, (await makeProduct()).id)).id, price, { oldPrice: old });
+    }
+    expect((await request(app).get("/deals?minDiscount=50")).body.total).toBe(1);
+    expect((await request(app).get("/deals?minDiscount=30")).body.total).toBe(2);
+    expect((await request(app).get("/deals")).body.total).toBe(3);
+    expect((await request(app).get("/deals?minDiscount=0")).status).toBe(400);
+  });
 });
 
 describe("bir market eyni malı bir neçə dəfə yazıbsa", () => {

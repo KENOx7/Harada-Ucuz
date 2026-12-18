@@ -31,5 +31,11 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
   ]);
   if (!product) notFound();
   const labels = Object.fromEntries((stores?.data ?? stores).map((s: any) => [s.slug, s.name]));
-  return <ProductView product={product} history={past?.data ?? []} labels={labels} />;
+  // Eyni kateqoriyadan 20 populyar məhsul (slayder üçün), bu məhsulun özü çıxmaq şərti ilə.
+  const related = product.category
+    ? await get(`/products?${new URLSearchParams({ category: product.category, priced: "true", sortBy: "popular", order: "desc", limit: "21" })}`)
+        .then((r) => (r?.data ?? []).filter((p: any) => p.id !== product.id).slice(0, 20))
+        .catch(() => [])
+    : [];
+  return <ProductView product={product} history={past?.data ?? []} labels={labels} related={related} />;
 }

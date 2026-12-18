@@ -1,0 +1,20 @@
+// Kateqoriya kartları: emoji ikon və qısa ad.
+export const CATEGORY_CARD: Record<string, [string, string]> = {
+  "meyve-terevez": ["🍎", "Meyvə, tərəvəz"],
+  "sud-yumurta": ["🥛", "Süd, yumurta"],
+  "et-kolbasa": ["🥩", "Ət, kolbasa"],
+  baliq: ["🐟", "Balıq"],
+  corek: ["🍞", "Çörək"],
+  bakaliya: ["🌾", "Ərzaq"],
+  "quru-meyve-qoz": ["🥜", "Quru meyvə"],
+  "cay-qehve": ["☕", "Çay, qəhvə"],
+  icki: ["🧃", "İçkilər"],
+  sirniyyat: ["🍫", "Şirniyyat"],
+  donmus: ["🍦", "Dondurulmuş"],
+  alkoqol: ["🍷", "Alkoqollu"],
+  temizlik: ["🧴", "Təmizlik"],
+  gigiyena: ["🧼", "Gigiyena"],
+  ushaq: ["🧸", "Uşaq"],
+  heyvan: ["🐾", "Ev heyvanları"],
+  diger: ["🛒", "Digər"],
+};

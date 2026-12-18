@@ -2,17 +2,11 @@
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
+import { CATEGORY_CARD } from "@/lib/categories";
 import { count } from "@/lib/format";
 import { ProductCard } from "./Card";
-import { CategoryIcon } from "./CategoryIcon";
 import { Empty, PagedGrid } from "./Grid";
 
-// Kateqoriya kartları: qısa ad (ikon CategoryIcon-dadır).
-const SHORT: Record<string, string> = {
-  "meyve-terevez": "Meyvə, tərəvəz", "sud-yumurta": "Süd, yumurta", "et-kolbasa": "Ət, kolbasa", baliq: "Balıq", corek: "Çörək",
-  bakaliya: "Ərzaq", "quru-meyve-qoz": "Quru meyvə", "cay-qehve": "Çay, qəhvə", icki: "İçkilər", sirniyyat: "Şirniyyat",
-  donmus: "Dondurulmuş", alkoqol: "Alkoqollu", temizlik: "Təmizlik", gigiyena: "Gigiyena", ushaq: "Uşaq", heyvan: "Ev heyvanları", diger: "Digər",
-};
 
 // Hər kateqoriyanın öz yumşaq rəng çaları (ikon fonunda).
 const HUE: Record<string, number> = {
@@ -52,8 +46,8 @@ export function Catalog() {
           {categories.map((c) => {
             return (
               <button key={c.slug} type="button" title={c.name} aria-pressed={category === c.slug} onClick={() => go({ kateqoriya: category === c.slug ? "" : c.slug })} style={{ ["--hue" as any]: HUE[c.slug] ?? 160 }}>
-                <span className="cat-icon"><CategoryIcon slug={c.slug} /></span>
-                <span className="cat-name">{SHORT[c.slug] ?? c.name}</span>
+                <span className="cat-icon" aria-hidden="true">{(CATEGORY_CARD[c.slug] ?? ["🛒"])[0]}</span>
+                <span className="cat-name">{(CATEGORY_CARD[c.slug] ?? [, c.name])[1]}</span>
                 <span className="cat-count">{count(c.count)}</span>
               </button>
             );

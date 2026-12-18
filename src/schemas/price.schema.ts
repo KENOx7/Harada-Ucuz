@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { paginationSchema } from "./common.schema.js";
 
 const dateTime = z.iso.datetime({ offset: true }).transform((v) => new Date(v));
 const MAX_RANGE_MS = 90 * 24 * 60 * 60 * 1000;
@@ -13,3 +14,10 @@ export const priceHistorySchema = z
   });
 
 export type PriceHistoryQuery = z.infer<typeof priceHistorySchema>;
+
+// Endirimlər: istəyə görə yalnız ən azı minDiscount faiz endirimli olanlar (məs. ana səhifədəki "günün endirimi").
+export const dealsQuerySchema = paginationSchema.extend({
+  minDiscount: z.coerce.number().int().min(1).max(95).optional(),
+});
+
+export type DealsQuery = z.infer<typeof dealsQuerySchema>;

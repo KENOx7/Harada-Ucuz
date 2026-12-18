@@ -1,6 +1,6 @@
 import type { Request, Response } from "express";
-import { idParamSchema, paginationSchema } from "../schemas/common.schema.js";
-import { priceHistorySchema } from "../schemas/price.schema.js";
+import { idParamSchema } from "../schemas/common.schema.js";
+import { dealsQuerySchema, priceHistorySchema } from "../schemas/price.schema.js";
 import * as priceService from "../services/price.service.js";
 
 export async function product(req: Request, res: Response) {
@@ -14,5 +14,5 @@ export async function history(req: Request, res: Response) {
 }
 
 export async function deals(req: Request, res: Response) {
-  res.json(await priceService.listDeals(paginationSchema.parse(req.query)));
+  res.json(await priceService.listDeals(dealsQuerySchema.parse(req.query)));
 }
