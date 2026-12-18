@@ -28,9 +28,13 @@ export function formatSize(product: any) {
 }
 
 const MONTHS = ["yanvar", "fevral", "mart", "aprel", "may", "iyun", "iyul", "avqust", "sentyabr", "oktyabr", "noyabr", "dekabr"];
+// Server (UTC) və brauzer eyni gün/ayı göstərsin deyə Bakı vaxtı ilə hesablanır.
+const BAKU = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Baku", day: "numeric", month: "numeric" });
 export const shortDate = (value: any) => {
-  const d = new Date(value);
-  return `${d.getDate()} ${MONTHS[d.getMonth()]}`;
+  const parts = BAKU.formatToParts(new Date(value));
+  const day = parts.find((p) => p.type === "day")!.value;
+  const month = Number(parts.find((p) => p.type === "month")!.value);
+  return `${day} ${MONTHS[month - 1]}`;
 };
 export const isWolt = (price: any) => price.channel === "THIRD_PARTY";
 export const labelOf = (price: any) => (isWolt(price) ? `${price.store.name} (Wolt)` : price.store.name);

@@ -45,13 +45,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   // Token tələb edən sorğular. Vaxtı bitibsə istifadəçi giriş səhifəsinə göndərilir.
   const authed = useCallback(
-    async (path: string, options: any = {}) => {
+    async (path: string, { quiet, ...options }: any = {}) => {
       try {
         return await api(path, { ...options, token: tokenRef.current });
       } catch (err: any) {
         if (err.status === 401) {
           setToken(null);
-          router.push("/giris");
+          if (!quiet) router.push("/giris"); // səhifə açılanda köhnə token sakitcə silinir, istifadəçi başqa səhifədən qovulmur
         }
         throw err;
       }
@@ -59,11 +59,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     [router, setToken],
   );
 
-  const loadBasket = useCallback(async () => {
+  const loadBasket = useCallback(async (quiet = false) => {
     if (!tokenRef.current) return null;
-    const [first] = await authed("/me/baskets");
-    const { id } = first ?? (await authed("/me/baskets", { method: "POST", body: { name: "Səbətim" } }));
-    const full = await authed(`/me/baskets/${id}`);
+    const [first] = await authed("/me/baskets", { quiet });
+    const { id } = first ?? (await authed("/me/baskets", { method: "POST", body: { name: "Səbətim" }, quiet }));
+    const full = await authed(`/me/baskets/${id}`, { quiet });
     setBasketBoth(full);
     return full;
   }, [authed]);
@@ -73,7 +73,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     tokenRef.current = saved;
     setTokenState(saved);
     setReady(true);
-    if (saved) loadBasket().catch(() => {});
+    if (saved) loadBasket(true).catch(() => {});
   }, [loadBasket]);
 
   const quantityOf = useCallback((productId: string) => basket?.items.find((i: any) => i.productId === productId)?.quantity ?? 0, [basket]);

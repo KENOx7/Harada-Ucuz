@@ -1,5 +1,5 @@
 "use client";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { colorOf, money, shortDate } from "@/lib/format";
 import { Dot } from "./ui";
 
@@ -10,7 +10,7 @@ function niceStep(range: number) {
   return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * pow;
 }
 
-const W = 720, H = 300, L = 50, R = 70, T = 18, B = 36;
+const T = 18, B = 36;
 const DAY = 86400000;
 
 // Qiymət tarixçəsi: pilləli xətt (qiymət dəyişənə qədər sabitdir), hər marketin son qiyməti sağda etiketlə,
@@ -18,6 +18,20 @@ const DAY = 86400000;
 export function HistoryChart({ rows, labels }: { rows: any[]; labels: Record<string, string> }) {
   const [hover, setHover] = useState<{ t: number; px: number } | null>(null);
   const ref = useRef<SVGSVGElement>(null);
+  const box = useRef<HTMLDivElement>(null);
+  // Qrafik konteynerin real enində çəkilir (1 vahid = 1 piksel): telefonda yazılar kiçilmir, hündürlük artır.
+  const [W, setW] = useState(720);
+  useEffect(() => {
+    if (!box.current) return;
+    const watcher = new ResizeObserver(([e]) => setW(Math.max(240, Math.round(e.contentRect.width))));
+    watcher.observe(box.current);
+    return () => watcher.disconnect();
+  }, []);
+  const narrow = W < 520;
+  const H = narrow ? 300 : 300;
+  const L = narrow ? 38 : 50;
+  const R = narrow ? 52 : 70;
+  const pill = narrow ? 44 : 54;
   const nameOf = (slug: string) => labels[slug] ?? slug;
 
   const model = useMemo(() => {
@@ -56,7 +70,7 @@ export function HistoryChart({ rows, labels }: { rows: any[]; labels: Record<str
 
   // Tarix oxu: günlərlə, 6-dan çox yazı olmasın.
   const days = Math.max(1, Math.round((t1 - t0) / DAY));
-  const dayStep = [1, 2, 3, 7, 14, 30].find((d) => days / d <= 6) ?? 30;
+  const dayStep = [1, 2, 3, 7, 14, 30].find((d) => days / d <= (narrow ? 3 : 6)) ?? 30;
   const ticks: number[] = [];
   const first = new Date(t0);
   first.setHours(0, 0, 0, 0);
@@ -99,8 +113,8 @@ export function HistoryChart({ rows, labels }: { rows: any[]; labels: Record<str
 
   return (
     <div>
-      <div className="chart-wrap">
-        <svg ref={ref} className="chart" viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Qiymət tarixçəsi">
+      <div className="chart-wrap" ref={box}>
+        <svg ref={ref} className="chart" width={W} height={H} viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Qiymət tarixçəsi">
           {grid.map((v) => (
             <g key={v}>
               <line x1={L} x2={W - R} y1={y(v)} y2={y(v)} stroke="#e3eae5" strokeWidth={1} />
@@ -124,8 +138,8 @@ export function HistoryChart({ rows, labels }: { rows: any[]; labels: Record<str
           ))}
           {tags.map((tag) => (
             <g key={tag.s.slug}>
-              <rect x={W - R + 8} y={tag.y - 8} width={54} height={16} rx={8} fill={colorOf(tag.s.slug)} />
-              <text x={W - R + 35} y={tag.y + 4} textAnchor="middle" className="tag">{tag.s.last.toFixed(2)}</text>
+              <rect x={W - R + 6} y={tag.y - 8} width={pill} height={16} rx={8} fill={colorOf(tag.s.slug)} />
+              <text x={W - R + 6 + pill / 2} y={tag.y + 4} textAnchor="middle" className="tag">{tag.s.last.toFixed(2)}</text>
             </g>
           ))}
           {hover ? <line x1={x(hover.t)} x2={x(hover.t)} y1={T} y2={H - B} stroke="#8fa097" strokeDasharray="3 3" /> : null}
