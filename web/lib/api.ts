@@ -1,5 +1,5 @@
 // Brauzerdə sorğular eyni ünvana gedir (next.config.mjs backend-ə yönləndirir); serverdə tam ünvan lazımdır.
-const ORIGIN = typeof window === "undefined" ? (process.env.API_ORIGIN ?? "https://harada-ucuz.vercel.app") : "";
+const ORIGIN = typeof window === "undefined" ? (process.env.API_ORIGIN ?? "https://harada-ucuz-api.vercel.app") : "";
 
 export async function api(path: string, { method = "GET", body, token }: { method?: string; body?: any; token?: string | null } = {}) {
   const res = await fetch(`${ORIGIN}${path}`, {

@@ -18,12 +18,6 @@ it("GET /admin brauzerdə admin səhifəsinə yönləndirir, API yolu qorunur", 
   expect((await request(app).get("/admin/offers")).status).toBe(401);
 });
 
-it.each(["/mehsul/ankara-bulgur-800qr-26b9e2c0-b2d1-4510-9135-050f6ee8931d", "/sebet", "/endirimler"])("%s təmiz link sayt səhifəsini qaytarır", async (path) => {
-  const res = await request(app).get(path);
-  expect(res.status).toBe(200);
-  expect(res.headers["content-type"]).toMatch(/html/);
-  expect(res.text).toContain("Sərfəli Səbət");
-});
 
 it("açıq GET sorğular keşlənir, səbət və admin yox", async () => {
   expect((await request(app).get("/products?limit=1")).headers["cache-control"]).toMatch(/s-maxage=120/);

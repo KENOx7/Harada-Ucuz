@@ -1,7 +1,8 @@
 # Capstone layihə planı — Sərfəli Səbət
 **Ad, soyad:** Kenan Ahmadov  
 **GitHub repo linki:** https://github.com/KENOx7/Harada-Ucuz  
-**Canlı API:** https://harada-ucuz.vercel.app/docs  
+**Canlı sayt:** https://harada-ucuz.vercel.app  
+**Canlı API:** https://harada-ucuz-api.vercel.app/docs  
 **Son tarix:** 18.12.2026
 
 ## 1. Layihə nə edir?

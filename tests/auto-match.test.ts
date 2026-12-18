@@ -542,7 +542,7 @@ describe("kataloq və sayt", () => {
     expect(await shown()).toBe("https://example.com/araz.png");
   });
 
-  it.each(["/", "/admin.html", "/app.js", "/site.css"])("%s açılır", async (path) => {
+  it.each(["/admin.html", "/admin.js", "/style.css"])("%s açılır", async (path) => {
     expect((await request(app).get(path)).status).toBe(200);
   });
 });

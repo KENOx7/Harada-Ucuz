@@ -2,7 +2,7 @@
 
 Azərbaycan supermarketlərində məhsul qiymətlərini, endirimləri, qiymət tarixçəsini və bütöv səbəti müqayisə edən REST API.
 
-**Canlı sayt və API:** https://harada-ucuz.vercel.app (Swagger: https://harada-ucuz.vercel.app/docs, admin: /admin.html). Baza: Neon PostgreSQL.
+**Canlı sayt:** https://harada-ucuz.vercel.app (Next.js, `web/`). **API:** https://harada-ucuz-api.vercel.app (Swagger: /docs, admin: https://harada-ucuz.vercel.app/admin.html). Baza: Neon PostgreSQL.
 
 **Texnologiyalar:** Node.js 22, Express 5, TypeScript, PostgreSQL, Prisma 7, Zod 4, JWT, Vitest + Supertest.
 

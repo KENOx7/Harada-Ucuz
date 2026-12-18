@@ -1,5 +1,5 @@
 // API (backend) ayrıca Vercel layihəsidir; brauzer isə yalnız bu saytın ünvanını görür, sorğular proxy olunur (CORS lazım olmur).
-const API = process.env.API_ORIGIN ?? "https://harada-ucuz.vercel.app";
+const API = process.env.API_ORIGIN ?? "https://harada-ucuz-api.vercel.app";
 
 /** @type {import('next').NextConfig} */
 export default {
