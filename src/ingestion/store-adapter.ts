@@ -9,10 +9,13 @@ export interface StoreAdapter {
   allowedHosts: string[];
   // İki səhifə arasında gözləmə (default 1 saniyə).
   delayMs?: number;
+  // Bir sorğunun vaxt limiti (default 10 saniyə). Yavaş saytlar üçün artırılır.
+  timeoutMs?: number;
   // `get` yeganə şəbəkə yoludur: allowlist, timeout və 429 backoff orada tətbiq olunur.
   // offers hələ yoxlanmayıb; çərçivə hər birini Zod ilə yoxlayır.
+  // error: bir hissə alınmadı, amma import davam edir (nəticə "partial" olur).
   fetchPage(
     page: number,
     get: (url: string) => Promise<Response>,
-  ): Promise<{ offers: unknown[]; hasMore: boolean }>;
+  ): Promise<{ offers: unknown[]; hasMore: boolean; error?: string }>;
 }

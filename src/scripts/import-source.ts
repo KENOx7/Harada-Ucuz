@@ -31,8 +31,8 @@ try {
         create: { slug, ...stores[slug] },
         update: {},
       });
-      // Tam kataloq: ən çox 1000 səhifə.
-      console.log(await importFromStore(store.id, { maxItems: 20_000 }, 1000));
+      // Tam kataloq: ən çox 3000 səhifə (təkcə Neptun ~950-dir).
+      console.log(await importFromStore(store.id, { maxItems: 20_000 }, 3000));
     }),
   );
   console.log("Uyğunlaşdırma:", await runAutoMatch());

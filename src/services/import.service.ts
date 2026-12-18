@@ -37,7 +37,7 @@ export async function importFromStore(storeId: string, { maxItems }: ImportInput
   const addError = (message: string, sourceKey?: string) => {
     if (errors.length < MAX_ERRORS) errors.push({ sourceKey, message });
   };
-  const get = (url: string) => fetchFromSource(url, adapter.allowedHosts);
+  const get = (url: string) => fetchFromSource(url, adapter.allowedHosts, { timeoutMs: adapter.timeoutMs });
 
   let hasMore = true;
   let fetchFailed = false;
@@ -55,6 +55,11 @@ export async function importFromStore(storeId: string, { maxItems }: ImportInput
       const reason = err instanceof SourceError ? err.message : "gözlənilməz adapter xətası";
       addError(`Səhifə ${page} alınmadı: ${reason}`);
       break;
+    }
+
+    if (result.error) {
+      fetchFailed = true;
+      addError(`Səhifə ${page}: ${result.error}`);
     }
 
     const observedAt = new Date();

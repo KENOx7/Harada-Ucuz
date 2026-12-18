@@ -15,6 +15,12 @@ const CATEGORIES = [
   "et-toyuq-baliq",
   "tort-bismeler-corek",
   "deterjan-temizlik",
+  "baxim-kosmetik-sagliq",
+  "usaq-bezi",
+  "usaq-baxim-mehsullari",
+  "usaq-qidasi",
+  "diyetik-mehsullar",
+  "heyvan-yemleri",
 ];
 
 // "1,65 ₼" → "1,65". Düzgünlüyü sonra Zod yoxlayır.
@@ -61,6 +67,7 @@ export const bazarstoreAdapter: StoreAdapter = {
   provenance: "LIVE",
   allowedHosts: ["bazarstore.az"],
   delayMs: 800,
+  timeoutMs: 30_000,
   fetchPage: walkCategories(
     CATEGORIES,
     (category, page) => `${BASE}/${category}?pagesize=20&pagenumber=${page}`,
