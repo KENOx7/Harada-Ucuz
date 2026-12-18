@@ -36,6 +36,7 @@ const UNITS: Record<string, [PackUnit, number]> = {
 };
 
 // "1 L" → 1000 ML, "0,5 kq" → 500 G. Anlaşılmayan format ("6x1 L") → null.
+// Bazada ölçü tam ədəddir: "22.5 q" → 23. Yuvarlaqlaşma 5%-dən çox dəyişirsə ("1.5 q") → null.
 export function parseSize(raw: string) {
   const match = normalizeText(raw).match(/^(\d+(?:\.\d+)?) ?(\p{L}+)\.?$/u);
   const unit = match && UNITS[match[2]];
@@ -44,7 +45,7 @@ export function parseSize(raw: string) {
   const [packUnit, factor] = unit;
   const exact = Number(match[1]) * factor;
   const packSize = Math.round(exact);
-  if (packSize <= 0 || Math.abs(exact - packSize) > 1e-6) return null;
+  if (packSize <= 0 || Math.abs(exact - packSize) / exact > 0.05) return null;
   return { packSize, packUnit };
 }
 

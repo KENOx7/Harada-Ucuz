@@ -37,6 +37,7 @@ describe("parseSize", () => {
     ["0,5 kq", 500, "G"],
     ["70 qr", 70, "G"],
     ["10 ədəd", 10, "EA"],
+    ["22.5 q", 23, "G"],
   ])("%s", (raw, packSize, packUnit) => {
     expect(parseSize(raw)).toEqual({ packSize, packUnit });
   });

@@ -118,7 +118,7 @@ export async function listMatchGroups({ page, limit }: Pagination) {
   const side = { select: { productId: true, product: { select: { name: true } } } } as const;
   const reviews = await prisma.matchReview.findMany({
     where: { kind: "SUGGESTED", verdict: null },
-    select: { id: true, score: true, offer: side, otherOffer: side },
+    select: { id: true, score: true, note: true, offer: side, otherOffer: side },
     orderBy: [{ score: "desc" }, { id: "asc" }],
   });
   const scores = new Map(reviews.map((r) => [r.id, r.score]));
@@ -141,7 +141,8 @@ export async function listMatchGroups({ page, limit }: Pagination) {
     words.set(a, nameWords(r.offer.product!.name));
     words.set(b, nameWords(r.otherOffer.product!.name));
     // Biri artıq birləşdirildikdən sonra cüt mənasını itirə bilər.
-    if (!compatible([a, b])) continue;
+    // Qeydi olan cüt əllə əlavə edilib, o həmişə göstərilir.
+    if (!r.note && !compatible([a, b])) continue;
 
     const group: Group = { reviewIds: [r.id], productIds: new Set() };
     add(group, a);

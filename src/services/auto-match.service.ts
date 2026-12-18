@@ -14,7 +14,11 @@ const LOOKALIKE: Record<string, string> = {
   а: "a", в: "b", е: "e", к: "k", м: "m", н: "h", о: "o", р: "p", с: "c", т: "t", у: "y", х: "x", э: "e",
 };
 // Mənası olmayan sözlər (vahid adları).
-const IGNORED = new Set(["eded", "ed", "adet", "kq", "kg", "q", "qr", "gr", "g", "ml", "l", "lt"]);
+const IGNORED = new Set([
+  "eded", "ed", "adet", "kq", "kg", "q", "qr", "gr", "g", "ml", "l", "lt",
+  // bağlayıcılar, "N6"-dakı n, Neptunun bölmə adı ("MVT.ALMA", "DENLI DUYU")
+  "ve", "ile", "n", "mvt", "denli",
+]);
 // "yağ" qısadır, ona görə "yağı" şəkilçi qaydasına düşmür.
 const SYNONYMS: Record<string, string> = {
   pkt: "paket",
@@ -32,6 +36,30 @@ const SYNONYMS: Record<string, string> = {
   ceder: "cedar",
   tilziter: "tilsiter",
   gouda: "qauda",
+  dr: "doktor",
+  capucino: "kapucino",
+  cappucino: "kapucino",
+  cappuccino: "kapucino",
+  classic: "klassik",
+  klasik: "klassik",
+  cocolate: "sokolad",
+  toffi: "toffee",
+  toffy: "toffee",
+  assorty: "assorti",
+  asorti: "assorti",
+  sosiska: "sosis",
+  sosiskasi: "sosis",
+  sosiski: "sosis",
+  xalal: "halal",
+  pilic: "toyuq",
+  hinduska: "hindi",
+  hinduskasi: "hindi",
+  vakum: "vakuum",
+  tetrapaket: "tp",
+  tetrapak: "tp",
+  tetra: "tp",
+  paketde: "paket",
+  posetde: "poset",
 };
 // Növ bildirən sözlər: bir adda var, o birində yoxdursa, bunlar AYRI mallardır.
 const VARIANTS = [
@@ -46,23 +74,29 @@ const VARIANTS = [
   "stax", "bolqar", "lenkeran", "lenkaran",
 ];
 // Marketin biri yazır, o biri yazmır. Dad və növ bildirən söz bura düşməməlidir.
-const PACKAGING = ["paket", "poset", "suse", "banka", "qutu", "qabda", "plitka", "tp", "pl"];
+const PACKAGING = ["paket", "poset", "suse", "banka", "qutu", "qabda", "plitka", "tp", "pl", "vakuum"];
+// Məhsulun növü: bir adda yazılıb, o birində yoxdursa fərq deyil, amma "sosis" ilə "kolbasa" ayrı mallardır.
+const KINDS = [
+  "kolbasa", "sosis", "salam", "pendir", "yoqurt", "nektar", "sampun", "dezodorant", "mayonez", "ketcup",
+  "araq", "konyak", "kruassan", "konserv",
+];
 const FILLER = new Set([
   ...PACKAGING,
+  ...KINDS,
   // məhsulun ümumi adı
   "su", "icki", "limonad", "cay", "kofe", "pive", "pecenye", "biskvit", "konfet", "baton", "dondurma",
-  "cips", "makaron", "pendir", "kolbasa", "salam", "kek", "keks",
+  "cips", "makaron", "kek", "keks", "siqaret",
   // standart xüsusiyyət
   "yagli", "meyveli", "soyudulmus", "qazsiz", "halal", "yeni", "ucun", "uht", "dekorlu",
   // istehsalçının və ya seriyanın adı (marka adının yanında)
   "solen", "konfirom", "ivanovka", "dankek",
 ]);
 // Şəkilçi fərqi: turşu = turşusu, çiyələk = çiyələkli.
-const SUFFIXES = ["i", "u", "li", "lu", "si", "su"];
+const SUFFIXES = ["i", "u", "li", "lu", "si", "su", "lar", "ler", "lari", "leri", "da", "de"];
 
 // Ölçü ayrıca müqayisə olunur, adın içindən çıxarılır.
 const MEASURE = /\d+(\.\d+)?\s*(kq|kg|qr|gr|q|g|ml|litr|lt|l)(?![a-z])/g;
-const COUNT = /(\d+)\s*-?\s*(eded|ed|adet|li|lu)(?![a-z])/g;
+const COUNT = /(\d+)\s*-?\s*(ededli|eded|ed|adet|li|lu|tb)(?![a-z])/g;
 
 export function nameWords(name: string): string[] {
   let text = name
@@ -85,6 +119,9 @@ export function nameWords(name: string): string[] {
     // "M.ŞİRƏSİ" = meyvə şirəsi, "ICE TEA" = "TEA".
     .replace(/(?<![a-z])m\.\s*(?=sire)/g, " ")
     .replace(/(?<![a-z])ice tea/g, "tea")
+    // Neptunun qısaltmaları: "H.QIDA" = Həyat Qida, "SAVUS PEND" = pendir.
+    .replace(/(?<![a-z])h\.\s*qida/g, "heyat qida")
+    .replace(/(?<![a-z])pend(?![a-z])/g, "pendir")
     // "S/Q" = şüşə qab; "Shax Gold" markanın tam adıdır, Araz qısa yazır.
     .replace(/(?<![a-z])s\/q(?![a-z])/g, " suse ")
     // "D/Q" = dəmir qutu (banka); şüşə ilə banka fərqli mal sayılır.
@@ -107,20 +144,84 @@ export function nameWords(name: string): string[] {
   return unique.filter((w, i) => !unique.slice(0, i).some((earlier) => sameWord(earlier, w)));
 }
 
-function sameWord(a: string, b: string) {
+// Marketlər eyni səsi müxtəlif hərflə yazır: Şax/Şah, Qrey/Grey, Wafer/Vafer, Yashkino/Iashkino, Jele/Cele.
+const fold = memo((word) =>
+  word
+    .replace(/kh|h/g, "x")
+    .replace(/ck/g, "k")
+    .replace(/ts/g, "c")
+    .replace(/ph/g, "f")
+    .replace(/q/g, "g")
+    .replace(/w/g, "v")
+    .replace(/y/g, "i")
+    .replace(/j/g, "c")
+    .replace(/(\D)\1+/g, "$1"),
+);
+
+// Söz üçün hesablanan nəticə yadda qalır: eyni sözlər minlərlə dəfə yoxlanır.
+function memo<T>(compute: (word: string) => T) {
+  const known = new Map<string, T>();
+  return (word: string) => {
+    if (!known.has(word)) known.set(word, compute(word));
+    return known.get(word)!;
+  };
+}
+
+// Uzun sözdə bir hərf səhvi: "Soçniye" / "Sosniye", "Atıştırmalıq" / "Atıştırmalık".
+function oneTypo(a: string, b: string) {
   const [short, long] = a.length <= b.length ? [a, b] : [b, a];
-  if (short === long) return true;
-  return short.length >= 4 && long.startsWith(short) && SUFFIXES.includes(long.slice(short.length));
+  if (short.length < 6 || long.length - short.length > 1 || short[0] !== long[0] || /\d/.test(long)) return false;
+  let i = 0;
+  while (i < short.length && short[i] === long[i]) i++;
+  return short.slice(short.length === long.length ? i + 1 : i) === long.slice(i + 1);
+}
+
+function sameWord(a: string, b: string) {
+  if (a === b) return true;
+  const [x, y] = [fold(a), fold(b)];
+  if (x === y) return true;
+  const [short, long] = x.length <= y.length ? [x, y] : [y, x];
+  if (short.length < 4) return false;
+  return (long.startsWith(short) && SUFFIXES.includes(long.slice(short.length))) || oneTypo(x, y);
 }
 
 const missingFrom = (words: string[], other: string[]) => words.filter((w) => !other.some((o) => sameWord(w, o)));
 
-const isFiller = (word: string) => [...FILLER].some((f) => sameWord(word, f));
+// "Pendir" məhsulun növüdür, "pendirli" isə daddır: -li şəkilçisi ilə gələn söz mənasız sayılmır.
+const isFiller = memo(
+  (word) => FILLER.has(word) || [...FILLER].some((f) => sameWord(word, f) && !/^l[iu]$/.test(word.slice(f.length))),
+);
+const hasKind = (words: string[]) => words.some((w) => KINDS.some((k) => isFiller(w) && sameWord(w, k)));
 const hasPackaging = (words: string[]) => words.some((w) => PACKAGING.includes(w));
 // Yalnız yazılış (şəkilçi, söz sırası) fərqlənir.
 const identical = (a: string[], b: string[]) => !missingFrom(a, b).length && !missingFrom(b, a).length;
 
-const isVariant = (word: string) => VARIANTS.some((v) => sameWord(word, v));
+const isVariant = memo((word) => VARIANTS.some((v) => sameWord(word, v)));
+
+// Sürət üçün: eyni sayılan sözlər həmişə eyni hərflə başlayır. Ona görə əvvəlcə yalnız baş hərflər yoxlanır,
+// sözlər isə yalnız baş hərflər uyğun gələndə müqayisə olunur (30 min adda bir neçə saat fərq edir).
+const initials = new WeakMap<string[], { all: string; core: string }>();
+function initialsOf(words: string[]) {
+  let found = initials.get(words);
+  if (!found) {
+    const letters = (list: string[]) => list.map((w) => fold(w)[0]).sort().join("");
+    found = { all: letters(words), core: letters(words.filter((w) => !isFiller(w))) };
+    initials.set(words, found);
+  }
+  return found;
+}
+
+// İki addakı ortaq sözlərin sayı bundan çox ola bilməz.
+function maxCommon(a: string[], b: string[]) {
+  const [x, y] = [initialsOf(a).all, initialsOf(b).all];
+  let common = 0;
+  for (let i = 0, j = 0; i < x.length && j < y.length; ) {
+    if (x[i] === y[j]) [common, i, j] = [common + 1, i + 1, j + 1];
+    else if (x[i] < y[j]) i++;
+    else j++;
+  }
+  return common;
+}
 
 export function compareNames(a: string[], b: string[]): "same" | "ask" | "different" {
   const onlyA = missingFrom(a, b);
@@ -129,7 +230,8 @@ export function compareNames(a: string[], b: string[]): "same" | "ask" | "differ
   const harmless = [...onlyA, ...onlyB].every(isFiller);
   if (onlyA.length && onlyB.length) {
     // "Limonadı" / "Şüşə" eyni maldır, "Şüşə" / "Banka" isə yox.
-    return harmless && !(hasPackaging(onlyA) && hasPackaging(onlyB)) ? "same" : "different";
+    const clash = (hasPackaging(onlyA) && hasPackaging(onlyB)) || (hasKind(onlyA) && hasKind(onlyB));
+    return harmless && !clash ? "same" : "different";
   }
   return harmless ? "same" : "ask";
 }
@@ -214,6 +316,8 @@ export async function runAutoMatch() {
     let closest: { entry: Known; score: number } | undefined;
     for (const entry of bySize.get(group) ?? []) {
       if (entry.offers.some((o) => o.storeId === offer.storeId)) continue;
+      const common = maxCommon(words, entry.words);
+      if (common / (words.length + entry.words.length - common) < SUGGEST_FROM) continue;
       if (gtinConflict([self], entry.offers)) continue;
       if (compareNames(words, entry.words) === "different") continue;
       const score = similarity(words, entry.words);
@@ -256,7 +360,8 @@ export async function recheck() {
     (r) =>
       // artıq eyni məhsuldadırlar
       (r.offer.productId !== null && r.offer.productId === r.otherOffer.productId) ||
-      compareNames(nameWords(r.offer.rawName), nameWords(r.otherOffer.rawName)) === "different" ||
+      // Qeydi olan cüt əllə əlavə edilib: ona bot yox, ADMIN qərar verir.
+      (!r.note && compareNames(nameWords(r.offer.rawName), nameWords(r.otherOffer.rawName)) === "different") ||
       gtinConflict([r.offer], [r.otherOffer]),
   );
   const { count } = await prisma.matchReview.deleteMany({
@@ -276,8 +381,10 @@ export async function recheck() {
     include: { offers: { select: { id: true, storeId: true, rawGtin: true } }, _count: { select: { basketItems: true } } },
     orderBy: [{ createdAt: "asc" }, { id: "asc" }],
   });
+  const prices = await regularPrices();
   const items = products.map((p) => ({
     id: p.id,
+    prices: p.offers.flatMap((o) => prices.get(o.id) ?? []),
     size: sizeKey(p.packSize, p.packUnit),
     words: nameWords(`${p.name} ${p.variant ?? ""}`),
     offers: p.offers,
@@ -289,12 +396,13 @@ export async function recheck() {
   for (const item of items) bySize.set(item.size, [...(bySize.get(item.size) ?? []), item]);
 
   const fits = (p: Item, q: Item, exactOnly: boolean) => {
+    if (initialsOf(p.words).core !== initialsOf(q.words).core) return false;
     if (q.offers.some((o) => p.offers.some((mine) => rejected.has(`${mine.id}:${o.id}`)))) return false;
     if (gtinConflict(p.offers, q.offers)) return false;
     // Eyni marketin iki elanı yalnız yazılışı fərqlidirsə bir maldır.
     const sameStore = q.offers.some((o) => p.offers.some((mine) => mine.storeId === o.storeId));
     if (exactOnly || sameStore) return identical(p.words, q.words);
-    return compareNames(p.words, q.words) === "same";
+    return compareNames(p.words, q.words) === "same" && !priceGap(p.prices, q.prices);
   };
 
   // Əvvəlcə yazılışı eyni olanlar, sonra artıq sözü mənasız olanlar.
@@ -329,12 +437,26 @@ export async function recheck() {
         ]);
         p.gone = true;
         target.offers.push(...p.offers);
+        target.prices.push(...p.prices);
         result.merged++;
       }
     }
   }
 
   return result;
+}
+
+// Adları tam eyni olmayan iki malın adi qiyməti bu qədər fərqlənirsə, bot özü birləşdirmir.
+const MAX_PRICE_RATIO = 1.6;
+const priceGap = (a: number[], b: number[]) =>
+  a.length > 0 && b.length > 0 && Math.max(Math.min(...a) / Math.max(...b), Math.min(...b) / Math.max(...a)) > MAX_PRICE_RATIO;
+
+// Hər təklifin axırıncı adi (endirimsiz) qiyməti.
+async function regularPrices() {
+  const rows = await prisma.$queryRaw<{ offerId: string; price: number }[]>`
+    SELECT DISTINCT ON ("offerId") "offerId", COALESCE("oldPrice", "currentPrice")::float AS price
+    FROM "PriceObservation" ORDER BY "offerId", "observedAt" DESC`;
+  return new Map(rows.map((r) => [r.offerId, r.price]));
 }
 
 function addReview(offerId: string, otherOfferId: string, kind: "AUTO" | "SUGGESTED", score: number) {

@@ -57,6 +57,15 @@ describe("compareNames", () => {
     ["Fuse Tea Şaftalı 1lt", "FUSE İCE TEA ŞAFTALI 1L"],
     ["Natura Nar Şirəsi 1l", "NATURA M.ŞİRƏSİ 1 L NAR TP"],
     ["Selpak Tualet Kağızı 8 əd", "SELPAK TUALET KAĞIZI 8 Lİ"],
+    // Yazılış fərqləri
+    ["Yashkino Albalı Pechenye 137qr", "YASKINO PEÇENYE 137 Q ALBALILI"],
+    ["Maccoffe Di Torino Cappuccino 25qr", "MACCOFFEE KAPUÇİNO Dİ TORİNO 25 Q"],
+    ["Uludağ Gazozu 1lt", "ULUDAĞ QAZOZ 1 L"],
+    ["Doktor Milk Xama 15% 300qr", "DR.MİLK XAMA 300 Q 15%"],
+    ["HƏYAT QİDA GURCU PENDİRİ KQ", "PENDIR H.QIDA GURCU KG"],
+    ["Armud Meşə Gözəli 1kq", "MVT.ARMUD MESE GOZELI KG"],
+    ["Rosko Pörtləmə sosis, kq", "SOSISKA ROSKO PORTLEME HALAL KG"],
+    ["Ahmad Yaşıl Çay Jasmin 25x2 qr", "AHMAD 25X2GR YASIL CAY JASMIN"],
   ])("eynidir: %s = %s", (a, b) => {
     expect(compare(a, b)).toBe("same");
   });
@@ -68,6 +77,16 @@ describe("compareNames", () => {
     ["Jacobs Kofe Monarch Şüşə 190gr", "JACOBS MONARCH İNTENSE KOFE 190 Q ŞÜŞƏ"],
   ])("ADMIN-in səhv dedikləri avtomatik birləşmir: %s / %s", (a, b) => {
     expect(compare(a, b)).toBe("ask");
+  });
+
+  it("saç boyasının tonu fərqlidirsə ayrı maldır", () => {
+    expect(compare("Garnier Saç Boyası 4.15", "GARNIER SAÇ BOYASI 3.23")).toBe("different");
+  });
+
+  it("dad və növ fərqi avtomatik birləşmir", () => {
+    expect(compare("Hicaz Sosis Kq", "HİCAZ SOSİSKA PENDİRLİ KQ")).not.toBe("same");
+    expect(compare("Ovçular Külləmə Sosis kq", "OVÇULAR KÜLLƏMƏ KOLBASA KQ")).toBe("different");
+    expect(compare("Elidor Güclü Şampun 400ml", "ELIDOR GÜCLÜ BALZAM 400 ML")).toBe("different");
   });
 
   it("qutu ilə tək mal avtomatik birləşmir", () => {
@@ -105,6 +124,15 @@ describe("sizeFromName", () => {
     ["SUN BAKERY EKLER ƏDƏD", "1 ədəd"],
     ["ALBENİ 8Lİ 320 Q", "320 Q"], // çəki varsa say yox, çəki götürülür
     ["Ozmo Happy 6x24x37.5qr", undefined],
+    ["HYLEYS 25X1.5GR ORG.YASIL CAY", "37.5 GR"], // kiçik paketlər: ümumi çəki
+    ["Danone Rastiska 6*45gr Çiyələk", "270 gr"],
+    ["Merci Helle 10x250 qr Storck", undefined], // topdan satış qutusu ola bilər
+    ["PENDIR SEBA AG KG", "1 kq"],
+    ["Armud Düşeskq", "1 kq"],
+    ["Papia Metbex Desmali Yeni 3 Qat 2 Rulon", "2 ədəd"],
+    ["Garnier Color Naturals Saç Boyası 4.15", "1 ədəd"],
+    ["COLGATE DİŞ FIRÇASI 360", "1 ədəd"],
+    ["Colgate Diş Məcunu Max White", undefined], // həcmi bilinmir
     ["POLIKUR MOP 50 SM", undefined],
   ])("%s → %s", (name, size) => {
     expect(sizeFromName(name)).toBe(size);
@@ -304,6 +332,14 @@ describe("yenidən yoxlama", () => {
     expect(await prisma.matchReview.findMany()).toMatchObject([{ kind: "AUTO", verdict: null }]);
   });
 
+  it("qiymətlər çox fərqlidirsə, adı oxşar olanı özü birləşdirmir", async () => {
+    const [a, b] = await twoStores();
+    await offer(a.id, "Ketçup Çili 250 qr", "250 qr", "2.00");
+    await offer(b.id, "KETÇUP ÇİLİ 250 Q PKT", "250 Q", "3.50");
+
+    expect(await runAutoMatch()).toMatchObject({ merged: 0 });
+  });
+
   it("iki namizəd varsa heç birini birləşdirmir", async () => {
     const [a, b] = await twoStores();
     await offer(a.id, "Ketçup Çili", "1 l");
@@ -339,6 +375,20 @@ describe("yenidən yoxlama", () => {
 
     expect(await recheck()).toEqual({ merged: 0, dismissed: 1 });
     expect(await prisma.matchReview.count()).toBe(1);
+  });
+
+  it("əllə əlavə edilən (qeydli) təklif silinmir və ADMIN siyahısında görünür", async () => {
+    const [a, b] = await twoStores();
+    const x = await offer(a.id, "Vafli Limonlu", "1 l");
+    const y = await offer(b.id, "Vafli Kakaolu", "1 l");
+    await runAutoMatch();
+    await prisma.matchReview.create({
+      data: { offerId: x.id, otherOfferId: y.id, kind: "SUGGESTED", score: 60, note: "əllə baxılsın" },
+    });
+
+    expect(await recheck()).toEqual({ merged: 0, dismissed: 0 });
+    const res = await request(app).get("/admin/match-groups").set("Authorization", adminAuth);
+    expect(res.body.total).toBe(1);
   });
 });
 
