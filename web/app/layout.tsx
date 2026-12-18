@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Big_Shoulders, Onest } from "next/font/google";
 import "./globals.css";
+import "./yeni-il.css";
 import { AppProvider } from "@/components/Provider";
 import { Header, TabBar } from "@/components/Nav";
 import { StoreStrip } from "@/components/StoreStrip";

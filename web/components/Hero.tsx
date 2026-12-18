@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useRef } from "react";
 import { colorOf, count, money, productPath } from "@/lib/format";
+import { Festive, HatWord } from "./Festive";
 import { StoreStrip } from "./StoreStrip";
 import { Logo, Photo } from "./ui";
 
@@ -35,9 +36,10 @@ export function Hero({ pick, total }: { pick: { deal: any; product: any } | null
 
   return (
     <section className="hero">
+      <Festive />
       <div className="wrap hero-in">
         <div className="hero-copy">
-          <h1>Bu gün harada ucuzdur?</h1>
+          <h1>Bu <HatWord>gün</HatWord> harada ucuzdur?</h1>
           <p className="hero-lead">Beş marketin onlayn qiymətlərini hər gün yan-yana qoyuruq. Məhsulu tap, ən ucuzunu gör, səbətini qur, hansı marketə getməyin sərfəli olduğunu bil.</p>
           <StoreStrip className="hero-stores" />
           {total ? <p className="hero-note">{`${count(total)} məhsul ən azı iki marketdə müqayisə olunur`}</p> : null}

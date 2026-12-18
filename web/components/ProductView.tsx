@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useEffect } from "react";
 import { CATEGORY_CARD } from "@/lib/categories";
 import { discount, formatSize, isWolt, labelOf, money, productPath, shortDate } from "@/lib/format";
+import { Festive } from "./Festive";
 import { HistoryChart } from "./HistoryChart";
 import { Rail } from "./Rail";
 import { Foot, Icon, Logo, Photo, Price } from "./ui";
@@ -91,6 +92,7 @@ export function ProductView({ product, history, labels, related = [] }: { produc
   return (
     <main className="pdp-page">
       <section className="pdp-band">
+        <Festive />
         <div className="wrap">
           <nav className="crumbs" aria-label="Yol">
             <Link href="/"><Icon name="back" />Kataloq</Link>

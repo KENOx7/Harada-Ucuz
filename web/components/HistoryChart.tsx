@@ -51,7 +51,8 @@ export function HistoryChart({ rows, labels }: { rows: any[]; labels: Record<str
     const times = new Set(all.map((p) => p[0]));
     if (times.size < 2) return null;
     const t0 = Math.min(...times);
-    const t1 = Math.max(Math.max(...times), Date.now());
+    // 5 dəqiqəyə yuvarlaqlanır ki, server və brauzer eyni qrafiki çəksin.
+    const t1 = Math.max(Math.max(...times), Math.ceil(Date.now() / 300_000) * 300_000);
     const vals = all.map((p) => p[1]);
     const step = niceStep(Math.max(Math.max(...vals) - Math.min(...vals), 0.2));
     const lo = Math.max(0, Math.floor((Math.min(...vals) - step * 0.3) / step) * step);
