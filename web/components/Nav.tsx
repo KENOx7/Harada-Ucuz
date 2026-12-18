@@ -2,6 +2,8 @@
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
+import { api } from "@/lib/api";
+import { money, productPath } from "@/lib/format";
 import { useApp } from "./Provider";
 
 const svgProps = { fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true } as const;
@@ -12,24 +14,66 @@ function Count() {
   return <span className="count" hidden={total === 0}>{total}</span>;
 }
 
+const POPULAR = ["süd", "çay", "yağ", "yoqurt", "pendir", "makaron", "düyü", "çips"];
+
+// Axtarış sətrinə basanda populyar sözlər, yazanda isə uyğun məhsullar açılır.
 function SearchBox() {
   const router = useRouter();
   const params = useSearchParams();
   const pathname = usePathname();
   const [text, setText] = useState(params.get("q") ?? "");
+  const [open, setOpen] = useState(false);
+  const [items, setItems] = useState<any[]>([]);
   useEffect(() => setText(pathname === "/" ? (params.get("q") ?? "") : ""), [params, pathname]);
+  useEffect(() => setOpen(false), [pathname, params]);
+
+  const word = text.trim();
+  useEffect(() => {
+    if (word.length < 2) return setItems([]);
+    const mine = new AbortController();
+    const timer = setTimeout(() => {
+      api(`/products?${new URLSearchParams({ q: word, limit: "5", priced: "true", sortBy: "popular", order: "desc" })}`)
+        .then((res) => !mine.signal.aborted && setItems(res.data))
+        .catch(() => {});
+    }, 250);
+    return () => { clearTimeout(timer); mine.abort(); };
+  }, [word]);
+
   const search = (value: string) => {
     const query = new URLSearchParams();
     if (value.trim()) query.set("q", value.trim());
+    setOpen(false);
     router.push(query.size ? `/?${query}` : "/");
   };
   return (
-    <>
-      <form className="search" role="search" onSubmit={(e) => { e.preventDefault(); search(text); }}>
+    <div className="search-box" onBlur={(e) => !e.currentTarget.contains(e.relatedTarget) && setOpen(false)}>
+      <form className="search" role="search" onSubmit={(e) => { e.preventDefault(); search(text); (document.activeElement as HTMLElement)?.blur(); }}>
         <svg viewBox="0 0 24 24" width={20} height={20} {...svgProps}><circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" /></svg>
-        <input type="search" value={text} onChange={(e) => setText(e.target.value)} placeholder="Məhsul və ya marka axtar" aria-label="Məhsul axtar" autoComplete="off" enterKeyHint="search" />
+        <input type="search" value={text} onChange={(e) => { setText(e.target.value); setOpen(true); }} onFocus={() => setOpen(true)} onKeyDown={(e) => e.key === "Escape" && setOpen(false)} placeholder="Məhsul və ya marka axtar" aria-label="Məhsul axtar" autoComplete="off" enterKeyHint="search" />
       </form>
-    </>
+      {open ? (
+        <div className="suggest" role="listbox">
+          {word.length < 2 ? (
+            <>
+              <p className="suggest-title">Populyar axtarışlar</p>
+              <div className="suggest-words">
+                {POPULAR.map((w) => <button key={w} type="button" onClick={() => search(w)}>{w}</button>)}
+              </div>
+            </>
+          ) : (
+            <>
+              {items.map((p) => (
+                <Link key={p.id} href={productPath(p)} className="suggest-item" onClick={() => setOpen(false)}>
+                  <span>{p.name}</span>
+                  {p.prices[0] ? <b>{money(p.prices[0].price)}</b> : null}
+                </Link>
+              ))}
+              <button type="button" className="suggest-all" onClick={() => search(word)}>{`“${word}” üzrə hamısına bax`}</button>
+            </>
+          )}
+        </div>
+      ) : null}
+    </div>
   );
 }
 
@@ -48,7 +92,7 @@ export function Header() {
             <svg viewBox="0 0 24 24" width={26} height={26} {...svgProps}><path d="M3 9h18l-2 11H5z" /><path d="M8 9l3-5" /><path d="M16 9l-3-5" /></svg>
             <span>Sərfəli Səbət</span>
           </Link>
-          <Suspense fallback={<form className="search" />}>
+          <Suspense fallback={<div className="search-box"><form className="search" /></div>}>
             <SearchBoxHead />
           </Suspense>
           <nav className="nav" aria-label="Əsas">

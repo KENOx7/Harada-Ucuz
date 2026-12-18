@@ -358,3 +358,35 @@ h2.title { font-size: 24px; font-weight: 800; letter-spacing: -.01em; }
 .shelf-mini.stale .num, .shelf.stale .num { color: #5d5630; }
 .shelf.stale .shelf-head { color: #7a4a00; }
 @media (max-width: 860px) { .top { height: 40px; } .card .media { height: 140px; } .card .media .img { max-height: 140px; } }
+
+/* Axtarış təklifləri */
+.search-box { flex: 1; max-width: 560px; position: relative; }
+.search-box .search { max-width: none; }
+.suggest { position: absolute; left: 0; right: 0; top: calc(100% + 6px); z-index: 30; background: #fff; color: var(--ink); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 12px 32px rgba(11, 61, 42, .18); padding: 8px; max-height: 70vh; overflow-y: auto; }
+.suggest-title { margin: 6px 8px 8px; font-size: 13px; font-weight: 700; color: var(--muted); }
+.suggest-words { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 6px 8px; }
+.suggest-words button { height: 34px; padding: 0 14px; border: 1px solid var(--line); border-radius: 99px; background: var(--card); color: var(--ink); font: 600 14px "Noto Sans", sans-serif; cursor: pointer; }
+.suggest-words button:hover { border-color: var(--green-600); }
+.suggest-item { display: flex; justify-content: space-between; gap: 12px; align-items: center; padding: 10px; border-radius: 10px; text-decoration: none; font-weight: 600; font-size: 14px; }
+.suggest-item span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.suggest-item b { flex: none; color: var(--green-700); }
+.suggest-item:hover, .suggest-all:hover { background: var(--bg, #eef3ef); }
+.suggest-all { width: 100%; text-align: left; padding: 10px; border: 0; border-radius: 10px; background: none; color: var(--green-700); font: 700 14px "Noto Sans", sans-serif; cursor: pointer; }
+@media (max-width: 767px) { .search-box { order: 3; flex: 1 0 100%; max-width: none; } }
+
+/* Kateqoriya kartları */
+.cat-cards { display: flex; gap: 10px; padding-top: 14px; padding-bottom: 4px; overflow-x: auto; scrollbar-width: none; scroll-snap-type: x proximity; }
+.cat-cards::-webkit-scrollbar { display: none; }
+.cat-cards button {
+  flex: none; width: 96px; scroll-snap-align: start; display: grid; justify-items: center; gap: 6px; padding: 12px 6px 10px;
+  border: 1px solid var(--line); border-radius: 14px; background: var(--card); color: var(--ink); cursor: pointer;
+  box-shadow: 0 1px 3px rgba(11, 61, 42, .06); font: 600 13px/1.2 "Noto Sans", sans-serif; text-align: center;
+}
+.cat-cards button:hover { border-color: var(--green-600); }
+.cat-cards button[aria-pressed="true"] { border-color: var(--green-700); box-shadow: inset 0 0 0 2px var(--green-700); background: #eaf5ee; }
+.cat-icon { font-size: 34px; line-height: 1; }
+.cat-name { min-height: 2.4em; display: grid; align-items: center; }
+@media (min-width: 900px) {
+  .cat-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); overflow: visible; }
+  .cat-cards button { width: auto; }
+}

@@ -5,7 +5,26 @@ import { api } from "@/lib/api";
 import { ProductCard } from "./Card";
 import { Empty, PagedGrid } from "./Grid";
 
-const CHIPS = ["süd", "çay", "yağ", "yoqurt", "pendir", "makaron", "düyü", "çips"];
+// Kateqoriya kartları: şəkil əvəzinə emoji, qısa ad.
+const CATEGORY_CARD: Record<string, [string, string]> = {
+  "meyve-terevez": ["🍎", "Meyvə və tərəvəz"],
+  "sud-yumurta": ["🥛", "Süd və yumurta"],
+  "et-kolbasa": ["🥩", "Ət və kolbasa"],
+  baliq: ["🐟", "Balıq"],
+  corek: ["🍞", "Çörək"],
+  bakaliya: ["🌾", "Ərzaq"],
+  "quru-meyve-qoz": ["🥜", "Quru meyvə"],
+  "cay-qehve": ["☕", "Çay və qəhvə"],
+  icki: ["🧃", "İçkilər"],
+  sirniyyat: ["🍫", "Şirniyyat"],
+  donmus: ["🍦", "Dondurulmuş"],
+  alkoqol: ["🍷", "Alkoqollu"],
+  temizlik: ["🧴", "Təmizlik"],
+  gigiyena: ["🧼", "Gigiyena"],
+  ushaq: ["🧸", "Uşaq"],
+  heyvan: ["🐾", "Ev heyvanları"],
+  diger: ["🛒", "Digər"],
+};
 
 export function Catalog() {
   const router = useRouter();
@@ -34,20 +53,18 @@ export function Catalog() {
 
   return (
     <>
-      <div className="wrap chips" aria-label="Sürətli axtarış">
-        {CHIPS.map((c) => (
-          <button key={c} type="button" aria-pressed={q === c} onClick={() => go({ q: q === c ? "" : c })}>{c}</button>
-        ))}
-      </div>
       {categories.length ? (
-        <div className="wrap chips cats" aria-label="Kateqoriyalar">
-          <button type="button" aria-pressed={!category} onClick={() => go({ kateqoriya: "" })}>Hamısı</button>
-          {categories.map((c) => (
-            <button key={c.slug} type="button" aria-pressed={category === c.slug} onClick={() => go({ kateqoriya: category === c.slug ? "" : c.slug })}>
-              {c.name}<small>{` ${c.count}`}</small>
-            </button>
-          ))}
-        </div>
+        <nav className="wrap cat-cards" aria-label="Kateqoriyalar">
+          {categories.map((c) => {
+            const [icon, label] = CATEGORY_CARD[c.slug] ?? ["🛒", c.name];
+            return (
+              <button key={c.slug} type="button" title={c.name} aria-pressed={category === c.slug} onClick={() => go({ kateqoriya: category === c.slug ? "" : c.slug })}>
+                <span className="cat-icon" aria-hidden="true">{icon}</span>
+                <span className="cat-name">{label}</span>
+              </button>
+            );
+          })}
+        </nav>
       ) : null}
       <main className="wrap">
         <div className="head">
