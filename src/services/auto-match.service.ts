@@ -184,6 +184,8 @@ const SYNONYMS: Record<string, string> = {
   edv: "edviyyat",
   edviyyati: "edviyyat",
   qovr: "qovrulmus",
+  dogran: "dogranmis",
+  soyul: "soyulmus",
   kasa: "siyiq",
   siyigi: "siyiq",
   plastik: "pl",
@@ -247,7 +249,6 @@ const REDUNDANT: [series: RegExp, extra: RegExp][] = [
   [word("fructis"), word("garnier")],
   [word("today"), word("elvan")],
   [word("alpenland"), word("ehrmann")],
-  [word("tampons?"), word("active")],
   [word("sabun"), word("berk")],
   [word("anakom"), word("vermisel|eriste|hazir")],
   [word("tumu?"), word("gunebaxan")],
@@ -265,7 +266,10 @@ const VARIANTS = [
   "duzsuz", "sekersiz", "pomace", "jasmin", "jasminli", "naneli", "zero",
   "laktozasiz", "kokos", "fin", "diamond", "perfumed",
   // seriya / hazırlanma üsulu
-  "stax", "bolqar", "lenkeran", "lenkaran",
+  "stax", "bolqar", "lenkeran", "lenkaran", "dalgavari", "rende", "efsane", "ekonom", "gece", "night", "mat",
+  // ətir, dad və əlavə: şəkillərlə yoxlananda həmişə ayrı mal çıxdı (Aura / Aura Lavanda, Parmalat / kollagenli)
+  "lavanda", "lavanta", "aloe", "kollagen", "sarimsaqli", "uzumlu", "kivi", "findiqli", "karamelli", "kalsium",
+  "karbonlu", "kids", "appetitni", "appetitniye", "dogranmis", "sutul",
 ];
 // Marketin biri yazır, o biri yazmır. Dad və növ bildirən söz bura düşməməlidir.
 const PACKAGING = ["pet", "paket", "poset", "suse", "banka", "qutu", "qabda", "plitka", "tp", "pl", "vakuum"];
@@ -339,6 +343,8 @@ export function nameWords(name: string): string[] {
   for (const [series, extra] of REDUNDANT) if (text.search(series) !== -1) text = text.replace(extra, " ");
   // Çayda "ətirli" ayrı növdür (berqamotlu), məcunda isə "çay" daddır: ikisi də mənalı sözdür.
   if (/(?<![a-z])cay/.test(text)) text = text.replace(/(?<![a-z])etirli(?![a-z])/g, "aromat");
+  // Tualet kağızı, salfet və dəsmalın ətirlisi ilə adisi ayrı mallardır.
+  if (/(?<![a-z])(kagiz|salfet|desmal)/.test(text)) text = text.replace(/(?<![a-z])etirli(?![a-z])/g, "perfumed");
   if (/(?<![a-z])(dis|mcn)(?![a-z])/.test(text)) text = text.replace(/(?<![a-z])cay(?![a-z])/g, "tea");
   // Spred onsuz da bitki yağıdır; pivənin dərəcəsini isə marketlərin çoxu yazmır.
   if (text.includes("spred")) text = text.replace(/(?<![a-z])bitki(?![a-z])/g, " ");
@@ -459,7 +465,7 @@ export function similarity(a: string[], b: string[]) {
 }
 
 type OfferRef = { id: string; storeId: string; rawGtin: string | null };
-type Known = { productId: string; names: string[][]; offers: OfferRef[] };
+type Known = { productId: string; names: string[][]; offers: OfferRef[]; prices: number[] };
 
 // Məhsulun bütün adları: hər market malı bir cür yazır, yeni təklif bunlardan istənilən birinə oxşaya bilər.
 // Məhsulun öz adı yalnız təklifi olmayanda götürülür: o, artıq ayrılmış təklifdən qalmış ola bilər.
@@ -496,6 +502,7 @@ export async function runAutoMatch() {
     bySize.set(size, [...(bySize.get(size) ?? []), entry]);
   };
 
+  const prices = await regularPrices();
   const products = await prisma.product.findMany({
     where: { isActive: true },
     include: { offers: { select: { id: true, storeId: true, rawGtin: true, rawName: true } } },
@@ -506,6 +513,7 @@ export async function runAutoMatch() {
       productId: p.id,
       names: allNames(p),
       offers: p.offers,
+      prices: p.offers.flatMap((o) => prices.get(o.id) ?? []),
     });
   }
 
@@ -526,14 +534,18 @@ export async function runAutoMatch() {
     }
     const group = sizeKey(size.packSize, size.packUnit);
     const self = { id: offer.id, storeId: offer.storeId, rawGtin: offer.rawGtin };
+    const price = prices.get(offer.id);
+    const ownPrice = price === undefined ? [] : [price];
     const same = byKey.get(`${group}:${words.join(" ")}`);
 
-    if (same && !gtinConflict([self], same.offers)) {
+    // Adı eyni, qiyməti isə çox fərqli olan ayrı maldır: "Kivi kq" 2.99 və "Kivi kq" 15.99 (qurudulmuş).
+    if (same && !gtinConflict([self], same.offers) && !priceGap(ownPrice, same.prices, MAX_RATIO_SAME_NAME)) {
       await prisma.storeOffer.update({ where: { id: offer.id }, data: { productId: same.productId, rawSize } });
       // Başqa marketlə birləşmə qiymət müqayisəsinə təsir edir: ADMIN yoxlaya bilsin.
       const other = same.offers.find((o) => o.storeId !== offer.storeId);
       if (other) await addReview(offer.id, other.id, "AUTO", 1);
       same.offers.push(self);
+      same.prices.push(...ownPrice);
       summary.linked++;
       continue;
     }
@@ -556,7 +568,7 @@ export async function runAutoMatch() {
       data: { name: cleanName(offer.rawName), brand: offer.rawBrand ?? "Brendsiz", category: categorize([offer.rawName]), ...size },
     });
     await prisma.storeOffer.update({ where: { id: offer.id }, data: { productId: product.id, rawSize } });
-    remember(group, { productId: product.id, names: [words], offers: [self] });
+    remember(group, { productId: product.id, names: [words], offers: [self], prices: ownPrice });
     summary.created++;
 
     if (closest?.entry.offers[0]) {
@@ -635,7 +647,9 @@ export async function recheck() {
     const sameStore = q.offers.some((o) => p.offers.some((mine) => mine.storeId === o.storeId));
     if (alike.some(([a, b]) => identical(a, b))) return !priceGap(p.prices, q.prices, MAX_RATIO_SAME_NAME);
     if (exactOnly || sameStore) return false;
-    return alike.some(([a, b]) => compareNames(a, b) === "same") && !priceGap(p.prices, q.prices, MAX_PRICE_RATIO);
+    if (!alike.some(([a, b]) => compareNames(a, b) === "same") || priceGap(p.prices, q.prices, MAX_PRICE_RATIO)) return false;
+    // Bir cüt ad uyğun gəlir, amma qrupun başqa adı növü açıq yazıb ("ətirli", "laktozasız"): birləşdirmək olmaz.
+    return !p.names.some((a) => q.names.some((b) => [...missingFrom(a, b), ...missingFrom(b, a)].some(isVariant)));
   };
 
   // Əvvəlcə yazılışı eyni olanlar, sonra artıq sözü mənasız olanlar.

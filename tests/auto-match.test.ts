@@ -322,6 +322,35 @@ describe("compareNames: qısaltma, tərcümə və marka yazılışı", () => {
   });
 });
 
+describe("compareNames: şəkillərlə yoxlananda ayrı çıxan mallar", () => {
+  it.each([
+    ["Aura Tualet Kagızı 4əd", "AURA TUALET KAĞIZI 4 LÜ LAVANDA 3 QAT"],
+    ["Selpak Tualet Kağızı 8əd", "Selpak Tualet Kağızı 8əd Ətirli"],
+    ["PAPIA TUALET KAGIZI 4 KAT 4-LU DELUXE ETIRLI", "Papia Tualet Kağızı Deluxe 4 Qat 4əd"],
+    ["SUN TUALET KAĞIZI 4 LÜ 2 QAT EKONOM", "SUN PAPER TUALET KAGIZI 4LU 2 QAT"],
+    ["PARMALAT SÜD 1.8% 1L", "Parmalat sud uht kollagen 1.8% 1lt"],
+    ["Axe Deo Black 150ml", "AXE 150ML DEODORANT BLACK NIGHT"],
+    ["LAYS CİPS 140 Q PAPRİKA", "LAYS DALĞAVARİ CİPS 140 Q PAPRİKA"],
+    ["KAANLAR 200GR MOZZARELLA PENDIR", "KAANLAR MOZZARELLA PENDİR 200 Q RƏNDƏ"],
+    ["Alpen Gold Fındıqlı Şokolad 85qr", "Alpen Gold Findiqli-uzumlu Plitka Sokolad, 85 gr"],
+    ["Bizim Tarla Soyulmuş Pomidor 640ml", "BİZİM TARLA SOYUL.DOĞRAN. POMİDOR 640 Q"],
+    ["İskel Çili Sousu Acılı 200qr", "İskel Çili Sousu Acılı Sarımsaqlı 200qr"],
+  ])("%s / %s", (a, b) => {
+    expect(compareNames(nameWords(a), nameWords(b))).toBe("different");
+  });
+
+  it("Kotex Active ayrı seriyadır", () => {
+    expect(compareNames(nameWords("Kotex Tampon Normal 16"), nameWords("Kotex Active Tampon Normal 16 əd"))).not.toBe("same");
+  });
+
+  it.each([
+    ["AURA TUALET KAGIZI 4LU 3 QAT PERFUMED", "Aura Tualet Kağızı 3 Qat 4əd Ətirli"],
+    ["Duru Sabun Limon 90qr", "Duru Limon Ətirli Sabun 90qr"],
+  ])("eyni qalır: %s = %s", (a, b) => {
+    expect(compareNames(nameWords(a), nameWords(b))).toBe("same");
+  });
+});
+
 describe("bir mal bir neçə marketdə", () => {
   it("üç market üç cür yazıbsa, hamısı bir məhsul olur", async () => {
     const [a, b] = await twoStores();
@@ -375,6 +404,28 @@ describe("yenidən yoxlama", () => {
     const y = await offer(b.id, "KETÇUP ÇİLİ 250 Q", "250 Q", "3.60");
     await runAutoMatch();
     expect(await productOf(x.id)).toBe(await productOf(y.id));
+  });
+
+  it("adı eyni, qiyməti isə çox fərqli olan təklifi mövcud məhsula bağlamır (kivi / qurudulmuş kivi)", async () => {
+    const [a, b] = await twoStores();
+    const fresh = await offer(a.id, "Kivi kq", "1 kq", "2.99");
+    await runAutoMatch();
+    const dried = await offer(b.id, "KİVİ KQ", "1 kq", "15.99");
+    await runAutoMatch();
+    expect(await productOf(dried.id)).not.toBe(await productOf(fresh.id));
+  });
+
+  it("qrupdakı adlardan biri növü açıq yazıbsa, adi malı o qrupa qatmır", async () => {
+    const [a, b] = await twoStores();
+    const c = await prisma.store.create({ data: { name: "Üçüncü market", slug: "ucuncu", baseUrl: "https://ucuncu.az" } });
+    const plain = await offer(a.id, "Aura Salfet 100 q", "100 q");
+    await runAutoMatch();
+    // ADMIN əvvəllər ətirlisini də bura birləşdirib.
+    const scented = await offer(b.id, "Aura Salfet Lavanda 100 q", "100 q");
+    await prisma.storeOffer.update({ where: { id: scented.id }, data: { productId: await productOf(plain.id) } });
+    const other = await offer(c.id, "Aura Salfet Poset 100 q", "100 q");
+    await runAutoMatch();
+    expect(await productOf(other.id)).not.toBe(await productOf(plain.id));
   });
 
   it("ölçünü biri ml, o biri qr yazıbsa yenə birləşir", async () => {
