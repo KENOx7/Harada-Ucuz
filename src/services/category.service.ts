@@ -39,6 +39,22 @@ export function fold(value: string) {
 const rule = (slug: CategorySlug, pattern: RegExp): [CategorySlug, RegExp] => [slug, pattern];
 
 const RULES: [CategorySlug, RegExp][] = [
+  // ---- Ən güclü işarələr: malın növü bəllidir, dadı/tərkibi (ət, süd, badam, limon) onu dəyişmir. ----
+  rule("diger", /\bsi[qg]aret\b/),
+  rule("heyvan", /pisik(ler)? (ucun|yem|qumu)|\bitler ucun|\bit yem|yas yem|quru yem|^felix\b|whiskas|purina|kitekat|pedigree|miradog|miracat|idfr cat/),
+  rule("ushaq", /nestogen|nutrila[kc]|nutrilon|nutricia|kendamil|\bfriso\b|similac|kogda ya virastu|^(?!.*(\bsud|milk|kefir|kesmik|yoqurt|tvoroq(?!-pec))).*\b(agusa|aqusa|agusha)\b|\bhipp\b|(pampers|huggies|molfix|bebem).*(salfet|desmal)|johnson.*baby|bebek (lasyon|losyon|pudra)/),
+  rule("temizlik", /^abc\b(?!.*(sabun|sampun))|camasir|osvejitel|mr\.? ?muscle|mis\.mus|^(?!.*(nivea|tonik|teras|\bkrem)).*yum[us]s?aldici/),
+  rule("donmus", /\bdonurma|^(?!.*(bebeto|bombbar)).*ice cream/),
+  rule("sirniyyat", /^(sokolad|konfet) |7 ?days|sendvic pecenye|pecenye.*sendvic|vafli.*sendvic|sokolad.*sendvic/),
+  rule("cay-qehve", /jacobs.*kapu[cs]ino|cafe crown|^ulker.*kakao toz|hot chocolate|macchocolate/),
+  rule("gigiyena", /\bmi[sc]el+[ya]|^tonika\b|cistaya liniya|^(?!.*usaq).*oral-?b\b|\bveet\b|^loreal|l.oreal|(sampun|qadin bezi|krem).*romaska|epilyas|depilya|wax strip/),
+  rule("et-kolbasa", /^kolbasa (?!pendir)/),
+  rule("baliq", /^(?!.*(salat|cips|suxari|kreker)).*siyene[ky]/),
+  rule("bakaliya", /suxari toz/),
+  rule("corek", /^firin\.(cudu|pide|piroj|qutab)|^(?!.*(\botu\b|toz|\bunu?\b|ucun|\bqab|suxari|kra?e?ker|cips|\bet coreyi|konserv)).*\bcoreyi\b/),
+  rule("sirniyyat", /^firin\.(banan|tartalet)/),
+  rule("quru-meyve-qoz", /^(?!.*(\bbar\b|baton|fistixx|cips|kreker|yag|ezme)).*(^(tadim|peyman)\b|(patron|belo[cs]ka|^lord) .*\btumu?\b|gunebaxan tumu)/),
+  rule("sud-yumurta", /\bicim\b.*yo[gq]urt/),
   // İLK qaydalar: adı çörək/balıq/pendir kimi görünən, amma başqa kateqoriyalı mallar.
   // Ərzağa səhvən düşən mallar: "Turş" şərab, "Sos" (sosiska), balıq konservi, quru meyvə, uşaq püresi və s.
   rule("alkoqol", /^(?=.*(kemturs|k\/turs|\bturs\b))(?=.*(qirmizi|\bag\b|cehrayi|kemturs|k\/turs))(?=.*(0[.,]\d+|\b750|\d ?(l|ml|lt)\b))/),
@@ -174,7 +190,9 @@ const RULES: [CategorySlug, RegExp][] = [
   rule("ushaq", /pampers|huggies|bebelac|nutrilon|similac|frutonyanya|agusha|\bnan\b|aptamil|humana|hipp\b|gerber|\busaq|bebe\b|sleepy|tuman|baby|bubchen/),
   rule("sirniyyat", /sokolad|konfet|karamel|\bcupa|pecenye|biskvit|keks|vafli|qrilyaj|halva|paxlava|sekerbura|serbet|\btort|kruasan|draje|\bjele|marmelad|zefir|pastila|cips|suxari|popkorn|saqqiz|kinder|toybox|ozmo|haribo|jelibon|lolipop|chupa|lokum|qurabiye|kurabiye|kurabiy|baklava|desert|kreker|crax|bebeto|biskuv|donut|ulker|(?<!(mal|toyuq|toyug|qoyun|dana|quzu|donuz|hinduska|dovsan) )\beti\b|albeni|metro|canga|krax|sokalad|krua?ss?an|tiramisu|\bcake|popkek|\bpec\b|pec\.|biskrem|halley|rollana|torro|assorti|tic-tac|cikolata|bombbar|lady fingers|bizcocho|danish|copenhagen|sweet box|candy|milka|snickers|twix|\bmars\b|bounty|kitkat|alpen|orbit|dirol|\blays|pringles|doritos|cheetos|chipsim|nutella|nocilla|muffin|dankek|choco ?pie|roshen|petit beurre|oreo|mokki|\bbar\b|pudinq|puding|kakaolu|qofret|sirniyyat/),
   rule("cay-qehve", /\bcay\b|\bcay|cay\b|\btea\b|qehve|kofe|coffee|nescafe|jacobs|lavazza|kakao|\bkoko\b|caffito|3 ?in ?1|cappuccino|latte/),
-  rule("icki", /\bsu\b|mineral|limonad|\bkola\b|cola|\bfanta\b|sprite|pepsi|mirinda|7up|\bsire|nektar(?!in)|kompot|energetik|enerji|red bull|\bburn\b|flash|gorilla|\bicki|\bkvas\b|tonik|monster|energy|sarikiz|duses|dushes|shire|sirab|badamli|borjomi|bonaqua|damla|cappy|natura\b|\bjale\b|vita ?1000|sandora|gulustan|aqua vita|zolotoy sad|schweppes|\bjuice\b|ayran-?su/),
+  rule("icki", /\bsu\b|mineral|limonad|\bkola\b|(?<!cho)cola|\bfanta\b|sprite|pepsi|mirinda|7up|\bsire|nektar(?!in)|kompot|energetik|enerji|red bull|\bburn\b|flash|gorilla|\bicki|\bkvas\b|tonik|monster|energy|sarikiz|duses|dushes|shire|sirab|badamli|borjomi|bonaqua|damla|cappy|natura\b|\bjale\b|vita ?1000|sandora|gulustan|aqua vita|zolotoy sad|schweppes|\bjuice\b|ayran-?su/),
+  // "Milk chocolate" süd deyil, şokoladdır; maye (ml) və desertlər süd məhsulu qalır.
+  rule("sirniyyat", /^(?!.*(yo[gq]urt|dessert|flavour|pudding|\d ?ml\b)).*chocolate|cheesecake/),
   rule("bakaliya", /(qargidali|gunebaxan|zeytun|pambiq|kunjut|susam|aycicek)[^%]*yag/),
   rule("bakaliya", /\bsous|ketcup|mayonez|xardal|sirke|tomat pas|pure(si)?\b/),
   rule("sud-yumurta", /milk|prostakvashino|kokteyl|burenkin|\bluq\b|rulet|smetan|borani|(kere|qaymaq|svalya|spred).*yag|yag.*(7\d|8\d)(\.\d)?%|\bsud\b|sudlu|qaymaq|qati[qg]|kesmik|kefir|ayran|dovga|pendir|yogurt|yoqurt|\bxama\b|smetana|sliki|mozzarella|labne|\bsor\b|sirok|yumurta|marqarin|\bkere\b|\bsud\d/),
@@ -206,8 +224,8 @@ const RULES: [CategorySlug, RegExp][] = [
   rule("sirniyyat", /shirniyyat|burma|can-?pa|estella|ozzo|dolce|mirzeoglu|pryanik|kisel|jelly|gummi|\bkek\b|cupcake|gofret|mochi|dessert|tofita|tic tac|batoncik|pankeyk|snejka|waflim|donats|big ?ball|bigbal|mints|frully|chocoboy|dorna|fresh pie|stiks|halqalar|\bchips|suski|suxari|fistixx|xircildayan|biskivit|pop kek|nejenka|joyzz|solen|slakon|exponenta|\bmini\b.*pryanik/),
   rule("sud-yumurta", /yogotella|danone|icmeli|bonfesto|rikotta|kabrita|fruttis|krem santi|yoqgurt|yoqurt|obertos|qrenki/),
   rule("icki", /\bsok\b|napitok|\bnekta\b|swell|frutiva|uludag|kizilay|dobry|fruktoviy|\bfrutti\b|coolsy|moonberry|greenme|laimon|bergtea|early spring|socnaya|yippy|morsok|\bfull\b|harika|lemonariy|moxito|siropu|vitamin albali|\bmia\b|pfanner|meyve suyu|rauch|barinoff|abrau|sidr|slavyanka|veseliy|\bmilla icmeli/),
-  rule("bakaliya", /pul biber|kara ?biber|qara biber|karabiber|biber tane|\bbiber\b.*(toz|poset|paket|acı|aci)|biberiye|(zencefil|nane|sarimsaq|biber).*\b\d{1,3} ?(gr|g|q|qr)\b|\b\d{1,3} ?(gr|g|q|qr)\b.*(zencefil|nane|sarimsaq|biber)|sarimsaq (toz|gran|uyud)|uyudulmus|toz sarimsaq|kus uzumu|salcasi|tomati|tomat sos|sauce|marinad|kurusu|kurusu|povidl|cemli|\bsalat|razdol|opyata|nisasta|vareniki|lapi|sufida|eriste|indomie|knorr|kotanyi|pripravic|\bilgim|\bnes\b|masoud|masado|bagdat|osmanbeyli|kent boringer|soyigit|la cusina|\binci\b|qidam|yamuna|rokos|abad|\bnm\b|raspak|arifoglu|turk chef|d\.vanya|jalapen|kornison|acika|\bburcu|\boncu|\bberrak|berrak|zeytursan|suntat|kozlenmis|kozde|qovrulmus|siyi[qg]|quru pomidor|sensoy|bolluq|harmony|limon (suyu|sosu)|nar eksisi|nar ekşisi|eksisi|sauce|pyure|loqman|lokman|behmez|dogranmis|soyulmus|dogranmis|\bturs|kurus|kurusu|bagdan|bizim tarla|bostan|gulum|masado|mikado|cantabile|luck siam|virginia|early spring ananas|ananas (dilim|parca|hisse)|\bca (ananas|gavali|xurma)|crispa|kubik|maredo|mazafati|mari|ca hill|xurma (iran|mabro|tunis|sari|sixburun|sisburun)|palmfruit|rojo|medine|qara iran|xurma\b.*(qutu|\d+ ?q)|cer\.|ozbek/),
-  rule("meyve-terevez", /\balma\b|armud|banan|portagal|mandarin|\blimon\b|\bnar\b|uzum|xurma|kivi|ananas|qarpiz|yemis|saftali|\berik\b|gilas|albali|ciyelek|moruq|heyva|encir|avokado|pomidor|tomat|xiyar|kartof|sogan|sarimsaq|\bkok\b|kelem|badimcan|biber|goyerti|cefer|suyud|reyhan|\bnane\b|ispanaq|\bkahi\b|turp|cugundur|qabaq|zencefil|gavali|nektarin|qreypfrut|alca|mango|gobelek|sampinyon|terevez|\bmeyve\b|kereviz|qirmizi lobya|\bgoy\b|manqo|pomella/),
+  rule("bakaliya", /pul biber|kara ?biber|qara biber|karabiber|biber tane|\bbiber\b.*(toz|poset|paket)|\bbiber\b.*\baci\b(?!.*\bk[qg]\b)|biberiye|(zencefil|nane|sarimsaq|biber).*\b\d{1,3} ?(gr|g|q|qr)\b|\b\d{1,3} ?(gr|g|q|qr)\b.*(zencefil|nane|sarimsaq|biber)|sarimsaq (toz|gran|uyud)|uyudulmus|toz sarimsaq|kus uzumu|salcasi|tomati|tomat sos|sauce|marinad|kurusu|kurusu|povidl|cemli|\bsalat|razdol|opyata|nisasta|vareniki|lapi|sufida|eriste|indomie|knorr|kotanyi|pripravic|\bilgim|\bnes\b|masoud|masado|bagdat|osmanbeyli|kent boringer|soyigit|la cusina|\binci\b|qidam|yamuna|rokos|abad|\bnm\b|raspak|arifoglu|turk chef|d\.vanya|jalapen|kornison|acika|\bburcu|\boncu|\bberrak|berrak|zeytursan|suntat|kozlenmis|kozde|qovrulmus|siyi[qg]|quru pomidor|sensoy|bolluq|harmony|limon (suyu|sosu)|nar eksisi|nar ekşisi|eksisi|sauce|pyure|loqman|lokman|behmez|dogranmis|soyulmus|dogranmis|\bturs|kurus|kurusu|bagdan|bizim tarla|bostan|gulum|masado|mikado|cantabile|luck siam|virginia|early spring ananas|ananas (dilim|parca|hisse)|\bca (ananas|gavali|xurma)|crispa|kubik|maredo|mazafati|mari|ca hill|xurma (iran|mabro|tunis|sari|sixburun|sisburun)|palmfruit|rojo|medine|qara iran|xurma\b.*(qutu|\d+ ?q)|cer\.|ozbek/),
+  rule("meyve-terevez", /\balma\b|armud|banan|portagal|mandarin|\blimon\b|\bnar\b|uzum|xurma|kivi|ananas|qarpiz|yemis|saftali|\berik\b|gilas|albali|ciyelek|moruq|heyva|encir|avokado|pomidor|tomat|xiyar|kartof|sogan|sarimsaq|\bkok\b|kelem|badimcan|biber|goyerti|cefer|suyud|reyhan|\bnane\b|ispanaq|\bkahi\b|turp|cugundur|qabaq|zencefil|gavali|nektarin|qreypfrut|alca|mango|marakuya|\bpamelo\b|\bezgil\b|kin-kan|\bprasa\b|gobelek|sampinyon|terevez|\bmeyve\b|kereviz|qirmizi lobya|\bgoy\b|manqo|pomella/),
   // Yuxarıdakılardan heç biri uyğun gəlməyəndə: tez-tez rast gəlinən qalan sözlər.
   rule("heyvan", /\bdla (sobak|koshek)|\bitler\b|\byem\b/),
   rule("donmus", /naggetsi|\bpizza|magnum|\bvici\b/),
@@ -249,12 +267,25 @@ const RULES: [CategorySlug, RegExp][] = [
   rule("bakaliya", /perlov|qorox|lepesi|\bmanni\b|\bmanna\b|irmik|\barpa\b|basmati|taxillar|qarabashaq|pasteroni|\bmutlu\b|de cecco|dalla costa|makfa|vitaminli|vitamin qelem|\bvit\.|vit sehriyar|ankara 800gr|risone|kapers|tabasco|moy tomat|globus|d\. vanya|ev lecosu|pesto|olitalia|riccolivo|vinegar|uksusnaya|magiya vostoka|karpachcho|noodle|gobelek|kend soru|kend soru|mistral detox|aqro alyans|tushenka|tusenka|tushenaya|tusonaya|qavyadina|rublev|vyazinka|gov\.tush|boqatir|kenton|unlama|nestle (khrutka|waves)|dr\.? ?oetker pancake|sladis|sukrostiviya|fibrella|stevia|steviya|sneqiri|ankara vit|fresca antipasto|pudov solod|yarpaq dolmasi|edv\.?cire|gobelek|gobeley|otrubi|pektin|provansal|mixek kq|propolis|cicek tozu|qizil petek|may bari|safbal|nori|kimci|yopokki|jjajang|bitki spred|rashka|wuber|raclette|sosero|akulchev|sibiryak|doymak|passim|shaan|tsar (arpa|manna)|selva|starooskolskiy|sinangil|tayqa|saville|mixek/),
   rule("gigiyena", /fructis|gliss|\bveet\b|eveline|eyebrow|lakme|age expert|co tp cspr|aquafresh|sensodyne|marvis|paradontax|deonica|deodorant|old spice|fawaris|elegante etir|premium perfume|fax teras|clea disk|voi qulaq|liberesse|dirnaq|derby 3|dorco|getwell|gelwell|antipersperant|prelest|taft vosk|morfose|nevacolor|life cream|parfe maye boya|max twister/),
   rule("temizlik", /alafrah|azur (desem|dosem)|dosem(e)? (bezi|silen)|bagi|bello agirtici|ernet lavabo|gipponanny|hitro|icon temizlik|net kirec|porcoz|pronto|proff|utyonok|omo pods|oris dosem|mebelux|garbage bag|jan qap|jan sponge|sponge|scrubber|scouring|york eco|vileda|raid |maximos|hacker milcek|picnic korpe|abc lively|\bmop\b|symphony hava|leke (cixarici|aparan)|renovator|nabuk|walkin|smart maye|usastiy nyan|camsil/),
+  // Yeni gələn (əsasən Neptun, rus yazılışlı) mallardan "Digər"də qalanlar.
+  rule("cay-qehve", /\btess\b|\bcurtis\b|^xezer (opp|super).*qut|^final new super|kapuccino/),
+  rule("sirniyyat", /chocolate|xalva|vafel|\bvaf\.|waffel|babaevskiy|bigbabol|manpas|\btruf+el|truffl|truffino|marmalat|yubilen|pechenye|pryannik|sladonej|schogetten|\bmamba\b|coco pie|choco|alenka|croissant|hitschler|^sula |diet\.sula|iqrusa|kids box|protein keyk|cat tangues/),
+  rule("sud-yumurta", /actimel|\bkatik\b|qustiyar|russkiy qostinets/),
+  rule("baliq", /sardalya|somonu|s\/h .*/),
+  rule("et-kolbasa", /jarennaya|n\.var|pas?tet|^pate |colpasi/),
+  rule("icki", /nabe[gq]h?lavi|multifrukt|^vips |^vitamin saftali/),
+  rule("alkoqol", /bockari/),
+  rule("bakaliya", /\bsaxar\b|\bdjem\b|adazu tomat/),
+  rule("quru-meyve-qoz", /cekirdek|tums\b/),
+  rule("ushaq", /\bpredo\b|\bdory\b/),
+  rule("gigiyena", /viteks|\bbelita\b|syoss|sampuan|schauma|malizia|figaro|teras kop|dus?h geli|mennen|listerine|parodontax|sensod|aguafresh|golgate|wilkinson|xtreme3|\bderby\b|stanok|mach3|extra2|discreet|odek[oa]lon|elegante|dr\.sante|\btaft\b|petit marseillais|restorex|h&s|menthol refresh|clean clear|^clear |\blos[iy]?on\b|makyaj|make-?up|cotton|kulak pamuk|\bdaraq\b|oxidant|keratin|skrab|uz (ucun|temizl)|intim|\bmilo\b|deodrant|^emotion |passionate/),
+  rule("temizlik", /aspi?rin|suse ?silen|cam ?sil|kirec|qubka|qupka|havlu|napkin|makyaj sil|\bmandal|parladici|parlatici|\bfinish\b|\bclin\b|por coz|uten?ok|usasti|tualet|\bareon\b|antistatic|binqo|temizlik|cam bezi|mikro tem|krochmal|otbelivatel|^bello |wc meister|selena|kurulama|paspas|sanoks|multi purpose|^em pak|net roza|erpe qarsi|kepeye qarsi|limonnoye/),
 ];
 
 // Bir ad üçün kateqoriya; heç bir qayda uyğun gəlməsə null.
 // Təzə meyvə-tərəvəz kq ilə, ədədlə və ya "yerli/idxal/super" kimi sözlərlə satılır.
 // Bu işarələr yoxdursa ad (Çiyələkli kek, Alma şirəsi, Limon ətirli) başqa mal ola bilər.
-const FRESH_SIGNAL = /\bfesil\b|cher?ry pomidor|cerri pomidor|pomidor ceri|ananas yumru|\d ?(kq|kg)\b|\b(kq|kg|kg\.)\b|eded|\byerli\b|idxal|\bsuper\b|\bn\d?\b|\bks\b|endirimli|\bpaket\b|turkiye|misir|\bafrika|\bmody\b|palmet|\bsetka\b|\bset\b|^[a-z ,.()-]{1,24}$/;
+const FRESH_SIGNAL = /\bfesil\b|cher?ry pomidor|cerri pomidor|pomidor ceri|ananas yumru|\d ?(kq|kg)\b|\b(kq|kg|kg\.)\b|eded|\byerli\b|idxal|\bsuper\b|\bn\d?\b|\bks\b|endirimli|\bpaket\b|turkiye|misir|\bafrika|\bmody\b|palmet|\bsetka\b|\bset\b|^[a-z ,.()-]{1,24}$|^mvt\.|^ciyelek \d+ ?qr$/;
 
 export function categoryOfName(name: string): CategorySlug | null {
   const text = fold(name);

@@ -189,6 +189,32 @@ describe("categoryOfName", () => {
     ["Algida Dondurma 100ml", "donmus"],
   ])("%s → %s", (name, slug) => expect(categoryOfName(name)).toBe(slug));
 
+  it.each([
+    // Dad və tərkib sözü malın növünü dəyişmir.
+    ["Felix Mal Əti 75qr", "heyvan"],
+    ["Purina One Balaca Pişiklər üçün Toyuq Əti ilə 200qr", "heyvan"],
+    ["Garnier Micellar Su Vitamin C 700ml", "gigiyena"],
+    ["Rollman Chocolate Coated Biscuit, 110 gr", "sirniyyat"],
+    ["Ferrero Rocher Milk Chocolate 90qr", "sirniyyat"],
+    ["Milla Milk Chocolate Flavour 2.1% 200ml", "sud-yumurta"],
+    ["Coca-Cola 1l", "icki"],
+    ["Kendamil 3 Süd Qarışığı 800qr", "ushaq"],
+    ["AGUSA 90GR PYURE ALMA-SHAFTALI 6+ PL/Q", "ushaq"],
+    ["ABC 1.5KG CAMASIR TOZU DAG TERAVETI AVTOMAT", "temizlik"],
+    ["Abc Çamaşır Suyu Lavanda 1kq", "temizlik"],
+    ["Nivea 200 ml Təraş Geli Yumşaldıcı", "gigiyena"],
+    ["FIRIN.PIDE ET ILE 200GR EDED", "corek"],
+    ["Siyənək Yağda 200qr", "baliq"],
+    ["PEYMAN 30GR FINDIK KAVRULMUS", "quru-meyve-qoz"],
+    ["Bibər Acı 1 kq", "meyve-terevez"],
+    ["SYOSS 500ML SAMPUAN VOLUME", "gigiyena"],
+    ["SYMPHONY 300ML OSVEJITEL MORSKOY BRIZ", "temizlik"],
+    ["Yubilenoye Pechenye 268qr", "sirniyyat"],
+    ["Premier Compact Chocolate Siqaret", "diger"],
+  ])("yeni mallar: %s → %s", (name, slug) => {
+    expect(categorize([name])).toBe(slug);
+  });
+
   it("naməlum ad null, categorize isə 'diger' qaytarır", () => {
     expect(categoryOfName("XYZ 123")).toBeNull();
     expect(categorize(["XYZ 123"])).toBe("diger");
