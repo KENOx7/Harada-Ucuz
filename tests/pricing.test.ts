@@ -233,6 +233,8 @@ describe("böyük kataloq (PostgreSQL-in 32 767 parametr həddi)", () => {
       )
       INSERT INTO "PriceObservation" ("id", "offerId", "currentPrice", "oldPrice", "availability", "observedAt", "sampleHour", "provenance")
       SELECT gen_random_uuid(), "id", 1, 2, 'IN_STOCK', NOW(), DATE_TRUNC('hour', NOW()), 'LIVE' FROM o`;
+    // Autovacuum yazı zamanı cədvəli boş sayıb pis plan seçdirə bilər, ona görə statistika yenilənir.
+    await prisma.$executeRaw`ANALYZE "Product", "StoreOffer", "PriceObservation"`;
 
     const deals = await request(app).get("/deals?limit=2");
     expect(deals.status).toBe(200);
