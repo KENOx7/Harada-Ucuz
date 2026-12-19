@@ -126,7 +126,13 @@ describe("sizeFromName", () => {
     ["Ozmo Happy 6x24x37.5qr", undefined],
     ["HYLEYS 25X1.5GR ORG.YASIL CAY", "37.5 GR"], // kiçik paketlər: ümumi çəki
     ["Danone Rastiska 6*45gr Çiyələk", "270 gr"],
-    ["Merci Helle 10x250 qr Storck", undefined], // topdan satış qutusu ola bilər
+    ["Merci Helle 10x250 qr Storck", "250 qr"], // 10-dan çox iri paket: topdan satış qutusu
+    ["Uludağ Su 6x500 ml", undefined], // 6-lıq blok da ola bilər, tək də
+    ["Papi Salfet 22*25sm 60əd", "60 ədəd"],
+    ["AURA QUTU DƏSMAL 100 LÜ SPR SOFT 21X20", "100 ədəd"],
+    ["Molfix Uşaq Bezi N4 3D Maxi (52 ədədli)", "52 ədəd"],
+    ["Always Ultra Normal 16", "16 ədəd"],
+    ["Tess Sunrise Atma Çay 25 Ədədli, 1.8 gr", "45 qr"],
     ["PENDIR SEBA AG KG", "1 kq"],
     ["Armud Düşeskq", "1 kq"],
     ["Papia Metbex Desmali Yeni 3 Qat 2 Rulon", "2 ədəd"],
@@ -293,6 +299,29 @@ describe("compareNames: soruşulmamalı olanlar", () => {
   });
 });
 
+describe("compareNames: qısaltma, tərcümə və marka yazılışı", () => {
+  it.each([
+    ["NESCAFE 14.5GR KOFE 3V1 STRONG POSET", "Nestle Nescafe Strong 3-ü 1-də Qəhvə 14.5qr"],
+    ["Nescafe 3in1 Classic 14.5qr", "Nestlé Nescafé 3ü1-də Classic 14.5qr"],
+    ["HEAD & SHOULDERS 600ML 2V1 MENTOL", "Head&Shoulders 2-si 1-də Mentol 600 ml"],
+    ["Blade Mountain Fresh Deo Sprey Kişi 150ml", "BLADE DEO 150 ML MOUNTAIN FRESH MEN"],
+    ["COLGATE DİŞ MCN 100 ML KÖMÜR", "Colgate Diş Məcunu Kömür 100ml"],
+    ["LOREAL ELSEVE BALZAM 300 ML KOLLAGEN", "Elseve Balzam Kollagen 300ml"],
+  ])("%s = %s", (a, b) => {
+    expect(compareNames(nameWords(a), nameWords(b))).toBe("same");
+  });
+
+  it.each([
+    ["Kent Qarğıdalı Nişastası 200qr", "KENTON QARĞIDALI NİŞASTASI 200 Q"],
+    ["Ankara Vermişel 400qr", "Ankara Əriştə 400qr"],
+    ["Azərçay Qara Çay 100qr", "AZERÇAY ƏTİRLİ QARA ÇAY 100 Q"],
+    ["Orion Boxer XL", "Orion Boxer XXL"],
+    ["Duru Duş Geli Okean 450ml", "DURU DUŞ GELİ 450 ML KAKTUS"],
+  ])("ayrı mallardır: %s / %s", (a, b) => {
+    expect(compareNames(nameWords(a), nameWords(b))).not.toBe("same");
+  });
+});
+
 describe("bir mal bir neçə marketdə", () => {
   it("üç market üç cür yazıbsa, hamısı bir məhsul olur", async () => {
     const [a, b] = await twoStores();
@@ -338,6 +367,35 @@ describe("yenidən yoxlama", () => {
     await offer(b.id, "KETÇUP ÇİLİ 250 Q PKT", "250 Q", "3.50");
 
     expect(await runAutoMatch()).toMatchObject({ merged: 0 });
+  });
+
+  it("adı hərfi-hərfinə eynidirsə qiymət fərqi 2 dəfəyə qədər ola bilər", async () => {
+    const [a, b] = await twoStores();
+    const x = await offer(a.id, "Ketçup Çili 250 qr", "250 qr", "2.00");
+    const y = await offer(b.id, "KETÇUP ÇİLİ 250 Q", "250 Q", "3.60");
+    await runAutoMatch();
+    expect(await productOf(x.id)).toBe(await productOf(y.id));
+  });
+
+  it("ölçünü biri ml, o biri qr yazıbsa yenə birləşir", async () => {
+    const [a, b] = await twoStores();
+    const x = await offer(a.id, "Ketçup Çili 250 qr", "250 qr");
+    const y = await offer(b.id, "KETÇUP ÇİLİ 250 ML", "250 ml");
+    await runAutoMatch();
+    expect(await productOf(x.id)).toBe(await productOf(y.id));
+  });
+
+  it("məhsulun öz adına yox, bütün təkliflərinin adına baxır", async () => {
+    const [a, b] = await twoStores();
+    const c = await makeStore("c");
+    const x = await offer(a.id, "Ketçup Çili 250 qr", "250 qr");
+    await offer(b.id, "KETÇUP ÇİLİ 250 Q", "250 Q");
+    await runAutoMatch();
+    // Məhsulun adı köhnəlib: təkliflər başqa malı göstərir
+    await prisma.product.update({ where: { id: (await productOf(x.id))! }, data: { name: "Ketçup Şirin 250 qr" } });
+    const wrong = await offer(c.id, "Ketçup Şirin 250 qr", "250 qr");
+    await runAutoMatch();
+    expect(await productOf(wrong.id)).not.toBe(await productOf(x.id));
   });
 
   it("iki namizəd varsa heç birini birləşdirmir", async () => {
