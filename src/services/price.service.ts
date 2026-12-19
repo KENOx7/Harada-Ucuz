@@ -61,8 +61,8 @@ export async function getPriceHistory(productId: string, { from, to, storeId }: 
 // Cari şərtsiz endirimlər: yararlı offer-lərdən oldPrice-i olanlar.
 export async function listDeals({ page, limit, minDiscount }: DealsQuery) {
   const share = minDiscount ? minDiscount / 100 : 0;
-  const deals = (await findCurrentOffers())
-    .filter((o) => o.oldPrice !== null && (!share || 1 - Number(o.price) / Number(o.oldPrice) >= share - 1e-9))
+  const deals = (await findCurrentOffers(undefined, undefined, { discountedOnly: true }))
+    .filter((o) => !share || 1 - Number(o.price) / Number(o.oldPrice) >= share - 1e-9)
     .sort((a, b) => b.observedAt.getTime() - a.observedAt.getTime() || a.offerId.localeCompare(b.offerId));
 
   // MVP-də data azdır, ona görə səhifələmə yaddaşda edilir.

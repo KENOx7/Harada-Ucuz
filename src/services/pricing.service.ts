@@ -21,51 +21,72 @@ export type CurrentPrice = {
   sourceUrl: string;
 };
 
+type LatestRow = {
+  offerId: string;
+  productId: string;
+  channel: Channel;
+  sourceUrl: string;
+  storeId: string;
+  slug: string;
+  storeName: string;
+  currentPrice: Prisma.Decimal;
+  oldPrice: Prisma.Decimal | null;
+  discountCondition: string | null;
+  availability: string;
+  observedAt: Date;
+  validFrom: Date | null;
+  validTo: Date | null;
+  provenance: string;
+};
+
 // Hazırda müqayisəyə yararlı bütün offer-lər. productIds verilməsə, bütün məhsullar.
+// Xam SQL: Prisma-nın include-u hər offer-in id-sini ayrıca parametr kimi göndərir,
+// 32 767-dən çox offer olanda isə PostgreSQL sorğunu qəbul etmir.
 export async function findCurrentOffers(
   productIds?: string[],
   dataMode = env.DATA_MODE,
-  { includeThirdParty = true, ignoreFreshness = false } = {},
+  { includeThirdParty = true, ignoreFreshness = false, discountedOnly = false } = {},
 ): Promise<CurrentPrice[]> {
-  const offers = await prisma.storeOffer.findMany({
-    where: {
-      productId: productIds ? { in: productIds } : { not: null },
-      product: { isActive: true },
-      store: { isActive: true },
-      channel: includeThirdParty ? undefined : { in: ["WEB", "PDF", "MANUAL"] },
-    },
-    include: {
-      store: { select: { id: true, slug: true, name: true } },
-      // Hər offer-in yalnız SON müşahidəsi; uyğunluq (provenance daxil) sonra yoxlanır.
-      observations: { orderBy: { observedAt: "desc" }, take: 1 },
-    },
-  });
+  const rows = await prisma.$queryRaw<LatestRow[]>`
+    SELECT o."id" AS "offerId", o."productId", o."channel"::text AS "channel", o."sourceUrl",
+      s."id" AS "storeId", s."slug", s."name" AS "storeName",
+      l."currentPrice", l."oldPrice", l."discountCondition", l."availability"::text AS "availability",
+      l."observedAt", l."validFrom", l."validTo", l."provenance"::text AS "provenance"
+    FROM "StoreOffer" o
+    JOIN "Product" p ON p."id" = o."productId" AND p."isActive"
+    JOIN "Store" s ON s."id" = o."storeId" AND s."isActive"
+    -- Hər offer-in yalnız SON müşahidəsi; uyğunluq (provenance daxil) sonra yoxlanır.
+    JOIN LATERAL (
+      SELECT * FROM "PriceObservation" b WHERE b."offerId" = o."id" ORDER BY b."observedAt" DESC LIMIT 1
+    ) l ON TRUE
+    WHERE TRUE
+      ${productIds ? Prisma.sql`AND o."productId" = ANY(${productIds}::uuid[])` : Prisma.empty}
+      ${includeThirdParty ? Prisma.empty : Prisma.sql`AND o."channel"::text <> 'THIRD_PARTY'`}
+      ${discountedOnly ? Prisma.sql`AND l."oldPrice" IS NOT NULL` : Prisma.empty}`;
 
   const allowed: readonly string[] = allowedProvenance(dataMode);
   const now = Date.now();
   const result: CurrentPrice[] = [];
 
-  for (const offer of offers) {
-    const latest = offer.observations[0];
-    if (!latest) continue;
+  for (const row of rows) {
     // Son müşahidə yararsızdırsa, köhnəsinə QAYITMIRIQ.
-    if (!allowed.includes(latest.provenance)) continue;
-    if (latest.availability === "OUT_OF_STOCK") continue;
-    if (latest.discountCondition !== null) continue; // kart/üzv şərti olan qiymət
-    if (!ignoreFreshness && now - latest.observedAt.getTime() >= FRESH_MS) continue;
-    if (latest.validFrom && latest.validFrom.getTime() > now) continue;
-    if (latest.validTo && latest.validTo.getTime() <= now) continue;
+    if (!allowed.includes(row.provenance)) continue;
+    if (row.availability === "OUT_OF_STOCK") continue;
+    if (row.discountCondition !== null) continue; // kart/üzv şərti olan qiymət
+    if (!ignoreFreshness && now - row.observedAt.getTime() >= FRESH_MS) continue;
+    if (row.validFrom && row.validFrom.getTime() > now) continue;
+    if (row.validTo && row.validTo.getTime() <= now) continue;
 
     result.push({
-      productId: offer.productId!,
-      offerId: offer.id,
-      channel: offer.channel,
-      store: offer.store,
-      price: latest.currentPrice,
-      oldPrice: latest.oldPrice,
-      stockConfirmed: latest.availability === "IN_STOCK",
-      observedAt: latest.observedAt,
-      sourceUrl: offer.sourceUrl,
+      productId: row.productId,
+      offerId: row.offerId,
+      channel: row.channel,
+      store: { id: row.storeId, slug: row.slug, name: row.storeName },
+      price: row.currentPrice,
+      oldPrice: row.oldPrice,
+      stockConfirmed: row.availability === "IN_STOCK",
+      observedAt: row.observedAt,
+      sourceUrl: row.sourceUrl,
     });
   }
   return result;

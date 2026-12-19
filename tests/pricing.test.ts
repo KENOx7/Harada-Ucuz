@@ -217,3 +217,35 @@ describe("bir market eyni malı bir neçə dəfə yazıbsa", () => {
     expect(shown([price("a", "13.99"), price("a", "12.75")], "a")).toEqual(["12.75"]);
   });
 });
+
+describe("böyük kataloq (PostgreSQL-in 32 767 parametr həddi)", () => {
+  it("33 000 təkliflə endirimlər, məhsullar və kateqoriyalar işləyir", async () => {
+    const store = await makeStore("a");
+    await prisma.$executeRaw`
+      WITH p AS (
+        INSERT INTO "Product" ("id", "name", "brand", "packSize", "packUnit", "category")
+        SELECT gen_random_uuid(), 'Mal ' || g, 'M', 1, 'EA', 'diger' FROM generate_series(1, 33000) g
+        RETURNING "id"
+      ), o AS (
+        INSERT INTO "StoreOffer" ("id", "storeId", "productId", "sourceKey", "rawName", "sourceUrl", "channel", "lastSeenAt")
+        SELECT gen_random_uuid(), ${store.id}::uuid, "id", "id"::text, 'Mal', 'https://example.com', 'WEB', NOW() FROM p
+        RETURNING "id"
+      )
+      INSERT INTO "PriceObservation" ("id", "offerId", "currentPrice", "oldPrice", "availability", "observedAt", "sampleHour", "provenance")
+      SELECT gen_random_uuid(), "id", 1, 2, 'IN_STOCK', NOW(), DATE_TRUNC('hour', NOW()), 'LIVE' FROM o`;
+
+    const deals = await request(app).get("/deals?limit=2");
+    expect(deals.status).toBe(200);
+    expect(deals.body.total).toBe(33_000);
+
+    for (const sortBy of ["popular", "name"]) {
+      const products = await request(app).get(`/products?priced=true&sortBy=${sortBy}&limit=2`);
+      expect(products.status).toBe(200);
+      expect(products.body.total).toBe(33_000);
+      expect(products.body.data).toHaveLength(2);
+    }
+
+    const categories = await request(app).get("/categories");
+    expect(categories.body.data).toMatchObject([{ slug: "diger", count: 33_000 }]);
+  }, 60_000);
+});

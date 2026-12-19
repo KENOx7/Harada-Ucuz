@@ -12,11 +12,11 @@ import type {
 } from "../schemas/product.schema.js";
 
 export async function listProducts({ q, brand, multiStore, priced, category, sortBy, order, page, limit }: ListProductsQuery) {
-  const idFilters: Prisma.ProductWhereInput[] = [];
-  if (multiStore === "true") idFilters.push({ id: { in: await multiStoreProductIds() } });
-  if (priced === "true") idFilters.push({ id: { in: await pricedProductIds() } });
+  const idFilters: Set<string>[] = [];
+  if (multiStore === "true") idFilters.push(new Set(await multiStoreProductIds()));
+  if (priced === "true") idFilters.push(new Set(await pricedProductIds()));
+  const allowed = (id: string) => idFilters.every((ids) => ids.has(id));
   const where: Prisma.ProductWhereInput = {
-    AND: idFilters,
     category,
     isActive: true,
     name: q ? { contains: q, mode: "insensitive" } : undefined,
@@ -24,8 +24,20 @@ export async function listProducts({ q, brand, multiStore, priced, category, sor
   };
 
   if (sortBy === "popular") {
-    const { data, total } = await findByPopularity(where, order, (page - 1) * limit, limit);
+    const { data, total } = await findByPopularity(where, allowed, order, (page - 1) * limit, limit);
     return { data: await withPrices(data), page, limit, total };
+  }
+
+  // On minlərlə id sorğuya parametr kimi sığmır (PostgreSQL həddi 32 767), ona görə süzgəc yaddaşdadır.
+  if (idFilters.length) {
+    const rows = await prisma.product.findMany({
+      where,
+      select: { id: true },
+      orderBy: [{ [sortBy]: order }, { id: "asc" }],
+    });
+    const ids = rows.map((p) => p.id).filter(allowed);
+    const data = await findInOrder(ids.slice((page - 1) * limit, page * limit));
+    return { data: await withPrices(data), page, limit, total: ids.length };
   }
 
   const [data, total] = await prisma.$transaction([
@@ -47,15 +59,17 @@ export async function listProducts({ q, brand, multiStore, priced, category, sor
 // Eyni olanlar əlifba sırası ilə. order=desc → ən populyar birinci.
 async function findByPopularity(
   where: Prisma.ProductWhereInput,
+  allowed: (id: string) => boolean,
   order: "asc" | "desc",
   skip: number,
   take: number,
 ) {
-  const matching = await prisma.product.findMany({
+  const all = await prisma.product.findMany({
     where,
     select: { id: true },
     orderBy: [{ name: "asc" }, { id: "asc" }],
   });
+  const matching = all.filter((p) => allowed(p.id));
   const storeCounts = await prisma.$queryRaw<{ productId: string; fresh: number; total: number }[]>`
     SELECT o."productId",
       COUNT(DISTINCT o."storeId") FILTER (WHERE EXISTS (
@@ -81,9 +95,14 @@ async function findByPopularity(
   );
 
   const ids = matching.slice(skip, skip + take).map((p) => p.id);
+  return { data: await findInOrder(ids), total: matching.length };
+}
+
+// Bir səhifənin məhsulları, verilən id sırası ilə.
+async function findInOrder(ids: string[]) {
   const found = await prisma.product.findMany({ where: { id: { in: ids } } });
   const byId = new Map(found.map((p) => [p.id, p]));
-  return { data: ids.map((id) => byId.get(id)!), total: matching.length };
+  return ids.flatMap((id) => byId.get(id) ?? []);
 }
 
 async function multiStoreProductIds() {
@@ -134,12 +153,12 @@ async function withPrices<T extends { id: string }>(products: T[]) {
 
 // Kateqoriyalar və hər birində hazırda qiyməti olan məhsulların sayı (saytın süzgəci üçün).
 export async function listCategories() {
-  const counts = await prisma.product.groupBy({
-    by: ["category"],
-    where: { isActive: true, id: { in: await pricedProductIds() } },
-    _count: { _all: true },
-  });
-  const byCategory = new Map(counts.map((c) => [c.category, c._count._all]));
+  const priced = new Set(await pricedProductIds());
+  const products = await prisma.product.findMany({ where: { isActive: true }, select: { id: true, category: true } });
+  const byCategory = new Map<string | null, number>();
+  for (const { id, category } of products) {
+    if (priced.has(id)) byCategory.set(category, (byCategory.get(category) ?? 0) + 1);
+  }
   return CATEGORIES.map((c) => ({ ...c, count: byCategory.get(c.slug) ?? 0 })).filter((c) => c.count > 0);
 }
 
