@@ -41,7 +41,20 @@ app.get("/health", async (_req, res) => {
   res.json({ status: "ok" });
 });
 
-app.use("/docs", swaggerUi.serve, swaggerUi.setup(openApiDocument));
+app.use(
+  "/docs",
+  swaggerUi.serve,
+  swaggerUi.setup(openApiDocument, {
+    customSiteTitle: "Sərfəli Səbət API",
+    swaggerOptions: {
+      persistAuthorization: true, // səhifə yenilənəndə token itmir
+      tryItOutEnabled: true,
+      displayRequestDuration: true,
+      docExpansion: "list",
+      defaultModelsExpandDepth: -1,
+    },
+  }),
+);
 // Yalnız admin səhifəsi (/admin.html, uyğunlaşdırma yoxlaması); əsas sayt web/ qovluğundakı Next.js layihəsidir.
 app.use(express.static("public"));
 

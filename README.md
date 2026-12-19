@@ -158,7 +158,7 @@ npm run typecheck
 npm run build
 ```
 
-17 test faylı, 297 test. Biznes qaydaları ([plan, bölmə 6](capstone-plan-updated.md)) üzrə:
+22 test faylı, 650-dən çox test. Biznes qaydaları ([plan, bölmə 6](capstone-plan-updated.md)) üzrə:
 
 | # | Qayda | Test faylları |
 |---|---|---|

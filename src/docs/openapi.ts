@@ -32,18 +32,22 @@ const pathParam = (name: string) => ({
   name,
   in: "path",
   required: true,
+  description: "UUID: əvvəlki cavabdakı id-ni bura kopyala",
   schema: { type: "string", format: "uuid" },
 });
 
 const id = pathParam("id");
 const text = { type: "string" };
 const dateTime = { type: "string", format: "date-time" };
+// Tarixçə üçün hazır interval: son 30 gün (server işə düşən andan).
+const daysFromNow = (days: number) => new Date(Date.now() + days * 86_400_000).toISOString();
 const page = [
   query("page", { type: "integer", minimum: 1, default: 1 }),
   query("limit", { type: "integer", minimum: 1, maximum: 100, default: 20 }),
 ];
 
 type Options = {
+  description?: string;
   parameters?: object[];
   requestBody?: object;
   status?: number;
@@ -64,12 +68,13 @@ const errorText: Record<number, string> = {
 };
 
 function operation(tag: string, summary: string, options: Options = {}) {
-  const { parameters, requestBody, status = 200, errors = [], access = "public", example } = options;
+  const { description, parameters, requestBody, status = 200, errors = [], access = "public", example } = options;
   const allErrors = [...errors, ...(access === "public" ? [] : [401]), ...(access === "admin" ? [403] : [])];
 
   return {
     tags: [tag],
     summary,
+    description,
     parameters,
     requestBody,
     security: access === "public" ? [] : [{ bearerAuth: [] }],
@@ -101,6 +106,14 @@ export const openApiDocument = {
       "`/me/*` istənilən daxil olmuş istifadəçi, `/admin/*` yalnız ADMIN üçündür.\n\n" +
       "Xətalar həmişə `{ error: { code, message, details? } }` formatındadır. Nümunələrdəki data uydurmadır.",
   },
+  tags: [
+    { name: "Sistem", description: "API və bazanın vəziyyəti" },
+    { name: "Kataloq", description: "Hamıya açıq: market, kateqoriya, məhsul və cari qiymətlər" },
+    { name: "Qiymətlər", description: "Hamıya açıq: endirimlər və qiymət tarixçəsi" },
+    { name: "Auth", description: "Qeydiyyat və giriş (bcrypt + JWT)" },
+    { name: "Səbət", description: "Token lazımdır. Hər kəs yalnız öz səbətini görür" },
+    { name: "Admin", description: "Yalnız ADMIN rolu. USER üçün 403" },
+  ],
   components: {
     securitySchemes: { bearerAuth: { type: "http", scheme: "bearer", bearerFormat: "JWT" } },
     schemas: {
@@ -118,14 +131,14 @@ export const openApiDocument = {
   paths: {
     "/health": { get: operation("Sistem", "API və baza işləyirmi", { errors: [500], example: responses.health }) },
     "/auth/register": {
-      post: operation("Auth", "Qeydiyyat (həmişə USER)", { example: responses.user,
+      post: operation("Auth", "Qeydiyyat (həmişə USER)", { description: "Body-də `role: ADMIN` göndərilsə də nəzərə alınmır. Parol bcrypt ilə hash olunur və cavabda heç vaxt qaytarılmır. Eyni email ikinci dəfə: 409.", example: responses.user,
         requestBody: body(registerSchema, requests.register),
         status: 201,
         errors: [400, 409, 429],
       }),
     },
     "/auth/login": {
-      post: operation("Auth", "Giriş, JWT qaytarır", { example: responses.token,
+      post: operation("Auth", "Giriş, JWT qaytarır", { description: "Token 1 saat etibarlıdır. Səhv email və səhv parol eyni cavabı verir ki, hansı email-in qeydiyyatda olduğu bilinməsin.", example: responses.token,
         requestBody: body(loginSchema, requests.login),
         errors: [400, 401, 429],
       }),
@@ -133,9 +146,9 @@ export const openApiDocument = {
     "/stores": { get: operation("Kataloq", "Aktiv marketlər", { example: responses.stores }) },
     "/categories": { get: operation("Kataloq", "Kateqoriyalar və hazırda qiyməti olan məhsul sayı", { example: responses.categories }) },
     "/products": {
-      get: operation("Kataloq", "Məhsul siyahısı", { example: responses.products,
+      get: operation("Kataloq", "Məhsul siyahısı", { description: "Axtarış, filtr, sıralama və səhifələmə. `limit` ən çox 100-dür, `sortBy` yalnız icazəli dəyərləri qəbul edir.", example: responses.products,
         parameters: [
-          query("q", text, false, "Adda axtarış"),
+          query("q", { type: "string", example: "sultan düyü" }, false, "Adda axtarış"),
           query("brand", text),
           query("multiStore", { type: "string", enum: ["true", "false"] }, false, "Yalnız 2+ marketdə olanlar"),
           query("category", { type: "string", enum: [...CATEGORY_SLUGS] }, false, "Kateqoriya (GET /categories)"),
@@ -148,15 +161,15 @@ export const openApiDocument = {
       }),
     },
     "/products/{id}": {
-      get: operation("Kataloq", "Məhsul, cari qiymətlər və minimum", { example: responses.productWithPrices, parameters: [id], errors: [400, 404] }),
+      get: operation("Kataloq", "Məhsul, cari qiymətlər və minimum", { description: "Hər marketin yalnız son, 48 saatdan təzə, şərtsiz və stokda olan (və ya stoku bilinməyən) qiyməti sayılır. Bərabər minimumda bütün marketlər qaytarılır.", example: responses.productWithPrices, parameters: [id], errors: [400, 404] }),
     },
     "/products/{id}/price-history": {
-      get: operation("Qiymətlər", "Qiymət tarixçəsi [from, to), ən çox 90 gün", { example: responses.history,
-        parameters: [id, query("from", dateTime, true), query("to", dateTime, true), query("storeId", text)],
+      get: operation("Qiymətlər", "Qiymət tarixçəsi [from, to), ən çox 90 gün", { description: "Köhnədən yeniyə sıralanır. Tərs interval və ya 90 gündən çox: 400. Məhsul deaktiv olsa da tarixçə qalır.", example: responses.history,
+        parameters: [id, query("from", { ...dateTime, example: daysFromNow(-30) }, true, "Daxildir"), query("to", { ...dateTime, example: daysFromNow(1) }, true, "Daxil deyil"), query("storeId", text)],
         errors: [400, 404],
       }),
     },
-    "/deals": { get: operation("Qiymətlər", "Cari şərtsiz endirimlər", { example: responses.deals, parameters: [...page, query("minDiscount", { type: "integer", minimum: 1, maximum: 95 }, false, "Ən azı bu qədər faiz endirim"), query("store", { type: "string", example: "bravo" }, false, "Yalnız bu marketin endirimləri (slug)")], errors: [400] }) },
+    "/deals": { get: operation("Qiymətlər", "Cari şərtsiz endirimlər", { description: "Yalnız köhnə qiyməti olan cari təkliflər. Kart və ya üzvlük şərti olanlar daxil deyil.", example: responses.deals, parameters: [...page, query("minDiscount", { type: "integer", minimum: 1, maximum: 95 }, false, "Ən azı bu qədər faiz endirim"), query("store", { type: "string", example: "bravo" }, false, "Yalnız bu marketin endirimləri (slug)")], errors: [400] }) },
     "/me/baskets": {
       get: operation("Səbət", "Öz səbətlərim", { example: responses.baskets, access: "user" }),
       post: operation("Səbət", "Səbət yarat", { example: responses.basket,
@@ -167,7 +180,7 @@ export const openApiDocument = {
       }),
     },
     "/me/baskets/{id}": {
-      get: operation("Səbət", "Səbət və məhsulları", { example: responses.basketWithItems, access: "user", parameters: [id], errors: [400, 404] }),
+      get: operation("Səbət", "Səbət və məhsulları", { description: "Sahiblik baza sorğusunda yoxlanır: başqasının səbəti 403 yox, 404 qaytarır.", example: responses.basketWithItems, access: "user", parameters: [id], errors: [400, 404] }),
       patch: operation("Səbət", "Adını dəyiş", { example: responses.basketWithItems,
         access: "user",
         parameters: [id],
@@ -182,7 +195,7 @@ export const openApiDocument = {
       }),
     },
     "/me/baskets/{id}/items/{productId}": {
-      put: operation("Səbət", "Məhsulun miqdarını təyin et (1–100)", { example: responses.item,
+      put: operation("Səbət", "Məhsulun miqdarını təyin et (1–100)", { description: "Idempotent: eyni sorğu təkrar göndəriləndə ikinci sətir yaranmır. Çəkili malda miqdar = kq sayı.", example: responses.item,
         access: "user",
         parameters: [id, pathParam("productId")],
         requestBody: body(itemSchema, requests.item),
@@ -196,7 +209,7 @@ export const openApiDocument = {
       }),
     },
     "/me/baskets/{id}/compare": {
-      get: operation("Səbət", "Bir marketdən vs bölərək müqayisə", { example: responses.compare,
+      get: operation("Səbət", "Bir marketdən vs bölərək müqayisə", { description: "`fullStore`: hər şeyi bir marketdən almaq (malı çatmayan marketdə `total: null` və `missingItems`). `split`: hər malı ən ucuz marketdən almaq. Boş səbət: 400.", example: responses.compare,
         access: "user",
         parameters: [id],
         errors: [400, 404],
@@ -219,7 +232,7 @@ export const openApiDocument = {
       }),
     },
     "/admin/stores/{id}/import": {
-      post: operation("Admin", "Təsdiqlənmiş adapterdən import (hazırda real adapter yoxdur)", { example: responses.importReport,
+      post: operation("Admin", "Marketin adapterindən import", { description: "Yalnız serverdə `ENABLED_SOURCES` ilə açılmış mənbələr işləyir, bağlı mənbə 409 qaytarır. İstifadəçidən URL qəbul edilmir.", example: responses.importReport,
         access: "admin",
         parameters: [id],
         requestBody: { ...body(importSchema, requests.import), required: false },
@@ -302,7 +315,7 @@ export const openApiDocument = {
       }),
     },
     "/admin/offers/{id}/observations": {
-      post: operation("Admin", "Manual qiymət əlavə et", { example: responses.observation,
+      post: operation("Admin", "Manual qiymət əlavə et", { description: "Bir təklif üçün saatda bir qiymət yazılır, eyni saatda ikinci cəhd 409 qaytarır. `oldPrice` `currentPrice`-dan böyük olmalıdır.", example: responses.observation,
         access: "admin",
         parameters: [id],
         requestBody: body(manualObservationSchema, requests.observation),

@@ -9,11 +9,15 @@ export default {
     const to = (source) => ({ source, destination: `${API}${source}` });
     return [
       to("/products"), to("/products/:path*"), to("/categories"), to("/deals"), to("/stores"),
-      to("/auth/:path*"), to("/me/:path*"), to("/health"), to("/docs"), to("/docs/:path*"),
+      to("/auth/:path*"), to("/me/:path*"), to("/health"),
       to("/admin/:path*"), to("/admin.html"), to("/admin.js"), to("/common.js"), to("/style.css"),
     ];
   },
   async redirects() {
-    return [{ source: "/admin", destination: "/admin.html", permanent: false }];
+    return [
+      { source: "/admin", destination: "/admin.html", permanent: false },
+      // Swagger öz fayllarını "/docs/" ünvanına görə axtarır, Next isə sondakı "/" işarəsini silir: ona görə birbaşa API-də açılır.
+      { source: "/docs", destination: `${API}/docs/`, permanent: false },
+    ];
   },
 };
