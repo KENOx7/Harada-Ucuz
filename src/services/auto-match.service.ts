@@ -199,6 +199,26 @@ const SYNONYMS: Record<string, string> = {
   kahvesi: "kofe",
   lapsa: "eriste",
   kapsul: "tablet",
+  kola: "cola",
+  carcoal: "komur", // "ch" yuxarıda "c" olub
+  color: "rengli",
+  olive: "zeytun",
+  bbq: "barbeku",
+  barbekulu: "barbeku",
+  kaskaval: "kasar",
+  kasgkaval: "kasar",
+  senvic: "sendvic",
+  bifteks: "biftek",
+  suxariki: "suxari",
+  assorit: "assorti",
+  yubileynoe: "yubileynoye",
+  yubeleynoye: "yubileynoye",
+  svejes: "svejest",
+  pants: "tuman",
+  riflenie: "dalgavari",
+  riflyonie: "dalgavari",
+  ovsyaniye: "yulaf",
+  ovsyanie: "yulaf",
 };
 // Bir neçə sözdən ibarət qısaltmalar və marka adları. Soldakı yazılış sağdakı ilə əvəz olunur.
 const word = (pattern: string) => new RegExp(`(?<![a-z])(?:${pattern})(?![a-z])`, "g");
@@ -224,6 +244,8 @@ const PHRASES: [RegExp, string][] = [
   [word("azer seker"), "azerseker"],
   [word("azer sud"), "azersud"],
   [word("bio mio"), "biomio"],
+  [word("fit kit"), "fitkit"],
+  [word("anti[ -]stres"), "antistres"],
   [word("qab yuyan"), "qabyuyan"],
   [word("sen soy"), "sensoy"],
   [word("aqua fruit"), "aquafruit"],
@@ -254,6 +276,13 @@ const REDUNDANT: [series: RegExp, extra: RegExp][] = [
   [word("tumu?"), word("gunebaxan")],
   // Quru yemin qabı böyükdür, yaş yemin kiçik: ölçü onsuz da ayırır.
   [word("yemi?"), word("eti|etli|et|yas|nem|quru")],
+  // "Felix Sensations" yalnız souslu yemdir, marketlərin çoxu seriyanı yazmır.
+  [word("felix"), word("sensations?")],
+  // Tamaşa düyüsünün "Miad" növü elə basmatidir.
+  [word("tamasa(ee)?"), word("miad|basmati")],
+  [word("rastiska"), word("danone")],
+  [word("korovka"), word("krasniy oktyabr")],
+  [word("dankek"), word("lokmalik")],
   [word("dalin|nyan|jo[hx]nsons?|aqusa|rastiska"), word("usaq(lar)?")],
 ];
 // Növ bildirən sözlər: bir adda var, o birində yoxdursa, bunlar AYRI mallardır.
@@ -270,13 +299,15 @@ const VARIANTS = [
   // ətir, dad və əlavə: şəkillərlə yoxlananda həmişə ayrı mal çıxdı (Aura / Aura Lavanda, Parmalat / kollagenli)
   "lavanda", "lavanta", "aloe", "kollagen", "sarimsaqli", "uzumlu", "kivi", "findiqli", "karamelli", "kalsium",
   "karbonlu", "kids", "appetitni", "appetitniye", "dogranmis", "sutul",
+  "fresco", "elevado", "marsilya", "macadamia", "camomile", "cashmere", "dark", "sport", "arktika", "zapaska",
+  "desikli", "compliment", "drujki", "stix", "expert", "mikrofiber",
 ];
 // Marketin biri yazır, o biri yazmır. Dad və növ bildirən söz bura düşməməlidir.
 const PACKAGING = ["pet", "paket", "poset", "suse", "banka", "qutu", "qabda", "plitka", "tp", "pl", "vakuum"];
 // Məhsulun növü: bir adda yazılıb, o birində yoxdursa fərq deyil, amma "sosis" ilə "kolbasa" ayrı mallardır.
 const KINDS = [
   "kolbasa", "sosis", "salam", "pendir", "yoqurt", "nektar", "sampun", "dezodorant", "mayonez", "ketcup",
-  "araq", "konyak", "kruassan", "konserv", "mecun", "jelibon", "sire",
+  "araq", "konyak", "kondisioner", "kruassan", "konserv", "mecun", "jelibon", "sire",
   "vafli", "saqqiz", "kreker", "sabun", "draje", "eriste", "siyiq", "salfet", "corek",
 ];
 const FILLER = new Set([
@@ -645,6 +676,15 @@ export async function recheck() {
     if (gtinConflict(p.offers, q.offers)) return false;
     // Eyni marketin iki elanı yalnız yazılışı fərqlidirsə bir maldır.
     const sameStore = q.offers.some((o) => p.offers.some((mine) => mine.storeId === o.storeId));
+    if (
+      q.offers.some((o) =>
+        p.offers.some((mine) => {
+          const [x, y] = [prices.get(o.id), prices.get(mine.id)];
+          return mine.storeId === o.storeId && x !== undefined && y !== undefined && priceGap([x], [y], MAX_RATIO_SAME_STORE);
+        }),
+      )
+    )
+      return false;
     if (alike.some(([a, b]) => identical(a, b))) return !priceGap(p.prices, q.prices, MAX_RATIO_SAME_NAME);
     if (exactOnly || sameStore) return false;
     if (!alike.some(([a, b]) => compareNames(a, b) === "same") || priceGap(p.prices, q.prices, MAX_PRICE_RATIO)) return false;
@@ -697,6 +737,8 @@ export async function recheck() {
 // İki malın adi qiyməti bu qədər fərqlənirsə, bot özü birləşdirmir. Adlar tam eynidirsə, daha çox fərqə icazə var.
 const MAX_PRICE_RATIO = 1.6;
 const MAX_RATIO_SAME_NAME = 2;
+// Market eyni malı iki cür qiymətə satmır: adı oxşar, qiyməti fərqli iki elanı ayrı maldır.
+const MAX_RATIO_SAME_STORE = 1.05;
 const priceGap = (a: number[], b: number[], limit: number) =>
   a.length > 0 && b.length > 0 && Math.max(Math.min(...a) / Math.max(...b), Math.min(...b) / Math.max(...a)) > limit;
 

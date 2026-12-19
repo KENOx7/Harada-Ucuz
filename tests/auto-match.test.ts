@@ -334,6 +334,13 @@ describe("compareNames: şəkillərlə yoxlananda ayrı çıxan mallar", () => {
     ["KAANLAR 200GR MOZZARELLA PENDIR", "KAANLAR MOZZARELLA PENDİR 200 Q RƏNDƏ"],
     ["Alpen Gold Fındıqlı Şokolad 85qr", "Alpen Gold Findiqli-uzumlu Plitka Sokolad, 85 gr"],
     ["Bizim Tarla Soyulmuş Pomidor 640ml", "BİZİM TARLA SOYUL.DOĞRAN. POMİDOR 640 Q"],
+    ["AURA TUALET KAGIZI 8LI 3 QAT FRESCO", "AURA TUALET KAĞIZI 8 LI 3 QAT"],
+    ["ROSHEN 150GR LOVITA PECENYE DARK SOKOLADLI", "ROSHEN 150GR LOVITA PECENYE SOKOLADLI"],
+    ["PALMOLIVE 250ML DUS GELI SPORT", "Palmolive Duş Geli 250ml"],
+    ["GARNIER COLOR NATURALS SAC BOYASI 6/25", "GARNIER COLOR NATURALS SAC BOYASI 6/34"],
+    ["BIOMIO 90GR SABUN APELSIN LAVANDA", "BİO MİO SABUN 90 Q LAVANDA JASMİN"],
+    ["ORION CHOCO PIE 360 Q COLA", "Orion Choco Pie Portağallı Peçenye 360qr"],
+    ["Loreal Excellence N10 Saç Boyası", "Loreal Excellence Saç Boyası N100"],
     ["İskel Çili Sousu Acılı 200qr", "İskel Çili Sousu Acılı Sarımsaqlı 200qr"],
   ])("%s / %s", (a, b) => {
     expect(compareNames(nameWords(a), nameWords(b))).toBe("different");
@@ -345,6 +352,13 @@ describe("compareNames: şəkillərlə yoxlananda ayrı çıxan mallar", () => {
 
   it.each([
     ["AURA TUALET KAGIZI 4LU 3 QAT PERFUMED", "Aura Tualet Kağızı 3 Qat 4əd Ətirli"],
+    ["TAMASHAEE MIAD 2KG DUYU KISE", "TAMASHAEE BASMATİ DÜYÜ 2 KQ KİSƏ"],
+    ["LAYS 140GR CIPS PAPRIKA RIFLENIE", "LAYS DALĞAVARİ CİPS 140 Q PAPRİKA"],
+    ["BIOBLAS 360ML ANTİSTRES ŞAMPUN", "Bioblas Şampun Anti-Stres 360 ml"],
+    ["Fit Kit Wellnut Crispy 45gr", "Fitkit Wellnut Crispy 45 qr"],
+    ["PALMOLİVE MAYE SABUN 300 ML ZEYTUN", "PALMOLIVE 300ML MAYE SABUN OLIVE"],
+    ["COLGATE DİŞ MƏCUNU 100 ML KÖMÜR", "Colgate Diş Macunu Charcoal 100ml"],
+    ["FELIX PİŞİK YEMİ 75 Q MAL ƏTİ TOMATDA", "Felix Sensation Pişik Yemi Mal Əti Tomatda 75qr"],
     ["Duru Sabun Limon 90qr", "Duru Limon Ətirli Sabun 90qr"],
   ])("eyni qalır: %s = %s", (a, b) => {
     expect(compareNames(nameWords(a), nameWords(b))).toBe("same");
@@ -413,6 +427,23 @@ describe("yenidən yoxlama", () => {
     const dried = await offer(b.id, "KİVİ KQ", "1 kq", "15.99");
     await runAutoMatch();
     expect(await productOf(dried.id)).not.toBe(await productOf(fresh.id));
+  });
+
+  it("bir marketin qiyməti fərqli iki elanını birləşdirmir, qiyməti eynidirsə birləşdirir", async () => {
+    const [a] = await twoStores();
+    const make = async (name: string, price: string) => {
+      const o = await offer(a.id, name, "8 ədəd", price);
+      const p = await prisma.product.create({ data: { name, brand: "X", packSize: 8, packUnit: "EA", category: "diger" } });
+      await prisma.storeOffer.update({ where: { id: o.id }, data: { productId: p.id } });
+      return o.id;
+    };
+    const scented = await make("AURA TUALET KAGIZI 8LI ETIRLI", "10.35");
+    const perfumed = await make("AURA TUALET KAGIZI 8LI PERFUMED", "12.90");
+    const color = await make("PERWOLL GEL COLOR 8LI", "10.89");
+    const rengli = await make("PERWOLL GEL RENGLI 8LI", "10.89");
+    await recheck();
+    expect(await productOf(perfumed)).not.toBe(await productOf(scented));
+    expect(await productOf(rengli)).toBe(await productOf(color));
   });
 
   it("qrupdakı adlardan biri növü açıq yazıbsa, adi malı o qrupa qatmır", async () => {
