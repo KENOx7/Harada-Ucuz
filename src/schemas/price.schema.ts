@@ -15,9 +15,10 @@ export const priceHistorySchema = z
 
 export type PriceHistoryQuery = z.infer<typeof priceHistorySchema>;
 
-// Endirimlər: istəyə görə yalnız ən azı minDiscount faiz endirimli olanlar (məs. ana səhifədəki "günün endirimi").
+// Endirimlər: istəyə görə yalnız bir marketin və/və ya ən azı minDiscount faiz endirimli olanlar.
 export const dealsQuerySchema = paginationSchema.extend({
   minDiscount: z.coerce.number().int().min(1).max(95).optional(),
+  store: z.string().regex(/^[a-z0-9-]{1,50}$/).optional(), // marketin slug-ı, məs. bravo
 });
 
 export type DealsQuery = z.infer<typeof dealsQuerySchema>;

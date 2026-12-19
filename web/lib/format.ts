@@ -1,6 +1,6 @@
 // Server və brauzer eyni yazsın deyə (toLocaleString fərqli ola bilər): 12 345
 export const count = (n: any) => String(Math.round(Number(n))).replace(/\B(?=(\d{3})+(?!\d))/g, "\u202f");
-export const money = (value: any) => `${Number(value).toFixed(2)} ₼`;
+export const money = (value: any) => `${Number(value).toFixed(2)}\u00a0₼`; // qırılmayan boşluq: ₼ tək başına aşağı sətrə düşmür
 
 // Hər marketin öz rəngi var: kartda, qrafikdə və səbətdə eyni rəng onu tanıdır.
 const STORE_COLOR: Record<string, string> = { bravo: "#159947", araz: "#b36b00", bazarstore: "#2b2f36", oba: "#1769d1", neptun: "#b5338a" };

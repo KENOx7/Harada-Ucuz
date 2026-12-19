@@ -1,5 +1,5 @@
 // Müqayisə olunan marketlər: loqo + ad. Statik, serverdə hazırlanır.
-const STORES = [
+export const STORES = [
   ["araz", "Araz", "araz.png"],
   ["bazarstore", "Bazarstore", "bazarstore.png"],
   ["bravo", "Bravo", "bravo.png"],

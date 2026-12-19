@@ -156,7 +156,7 @@ export const openApiDocument = {
         errors: [400, 404],
       }),
     },
-    "/deals": { get: operation("Qiymətlər", "Cari şərtsiz endirimlər", { example: responses.deals, parameters: [...page, query("minDiscount", { type: "integer", minimum: 1, maximum: 95 }, false, "Ən azı bu qədər faiz endirim")], errors: [400] }) },
+    "/deals": { get: operation("Qiymətlər", "Cari şərtsiz endirimlər", { example: responses.deals, parameters: [...page, query("minDiscount", { type: "integer", minimum: 1, maximum: 95 }, false, "Ən azı bu qədər faiz endirim"), query("store", { type: "string", example: "bravo" }, false, "Yalnız bu marketin endirimləri (slug)")], errors: [400] }) },
     "/me/baskets": {
       get: operation("Səbət", "Öz səbətlərim", { example: responses.baskets, access: "user" }),
       post: operation("Səbət", "Səbət yarat", { example: responses.basket,

@@ -59,9 +59,10 @@ export async function getPriceHistory(productId: string, { from, to, storeId }: 
 }
 
 // Cari şərtsiz endirimlər: yararlı offer-lərdən oldPrice-i olanlar.
-export async function listDeals({ page, limit, minDiscount }: DealsQuery) {
+export async function listDeals({ page, limit, minDiscount, store }: DealsQuery) {
   const share = minDiscount ? minDiscount / 100 : 0;
   const deals = (await findCurrentOffers(undefined, undefined, { discountedOnly: true }))
+    .filter((o) => !store || o.store.slug === store)
     .filter((o) => !share || 1 - Number(o.price) / Number(o.oldPrice) >= share - 1e-9)
     .sort((a, b) => b.observedAt.getTime() - a.observedAt.getTime() || a.offerId.localeCompare(b.offerId));
 

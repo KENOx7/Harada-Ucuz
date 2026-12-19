@@ -9,6 +9,10 @@ import { Photo } from "./ui";
 
 const svgProps = { fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true } as const;
 
+const BasketIcon = ({ size = 20 }: { size?: number }) => (
+  <svg viewBox="0 0 24 24" width={size} height={size} {...svgProps}><path d="M3 4h2l2.5 11h10L20 7H6" /><circle cx="9" cy="19" r="1.3" /><circle cx="17" cy="19" r="1.3" /></svg>
+);
+
 function Count() {
   const { basket } = useApp();
   const total = basket?.items.length ?? 0;
@@ -103,10 +107,10 @@ export function Header() {
           <nav className="nav" aria-label="Əsas">
             {link("/", "Kataloq")}
             {link("/endirimler", "Endirimlər")}
-            {link("/sebet", <>Səbət <Count /></>)}
+            {link("/sebet", <><BasketIcon />Səbət <Count /></>)}
             {link("/profil", token ? "Hesab" : "Daxil ol")}
           </nav>
-          <Link className="quick" href="/sebet" aria-label="Səbətə keç">Səbət <Count /></Link>
+          <Link className="quick" href="/sebet" aria-label="Səbətə keç"><BasketIcon />Səbət <Count /></Link>
         </div>
       </header>
     </>
@@ -131,7 +135,7 @@ export function TabBar() {
     <nav className="tabbar" aria-label="Naviqasiya">
       {item("/", "Ana səhifə", <svg viewBox="0 0 24 24" width={24} height={24} {...svgProps}><path d="M3 11l9-8 9 8" /><path d="M5 10v10h14V10" /></svg>)}
       {item("/endirimler", "Endirimlər", <svg viewBox="0 0 24 24" width={24} height={24} {...svgProps}><path d="M20 12l-8 8-9-9V3h8z" /><circle cx="7.5" cy="7.5" r="1.2" /></svg>)}
-      {item("/sebet", "Səbət", <span className="ico"><svg viewBox="0 0 24 24" width={24} height={24} {...svgProps}><path d="M3 4h2l2.5 11h10L20 7H6" /><circle cx="9" cy="19" r="1.3" /><circle cx="17" cy="19" r="1.3" /></svg><Count /></span>)}
+      {item("/sebet", "Səbət", <span className="ico"><BasketIcon size={24} /><Count /></span>)}
       {item("/profil", token ? "Hesab" : "Daxil ol", <svg viewBox="0 0 24 24" width={24} height={24} {...svgProps}><circle cx="12" cy="8" r="4" /><path d="M4 21c1-4 4-6 8-6s7 2 8 6" /></svg>)}
     </nav>
   );

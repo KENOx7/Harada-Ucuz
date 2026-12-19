@@ -186,6 +186,19 @@ describe("GET /deals", () => {
     expect((await request(app).get("/deals")).body.total).toBe(3);
     expect((await request(app).get("/deals?minDiscount=0")).status).toBe(400);
   });
+
+  it("store: yalnız seçilmiş marketin endirimləri; minDiscount ilə birlikdə işləyir", async () => {
+    const [a, b] = [await makeStore("a"), await makeStore("b")];
+    for (const [store, old] of [[a, "4.00"], [a, "2.50"], [b, "4.00"]] as const) {
+      await addPrice((await makeOffer(store.id, (await makeProduct()).id)).id, "2.00", { oldPrice: old });
+    }
+    const res = await request(app).get("/deals?store=a");
+    expect(res.body.total).toBe(2);
+    expect(res.body.data.map((d: { store: { slug: string } }) => d.store.slug)).toEqual(["a", "a"]);
+    expect((await request(app).get("/deals?store=a&minDiscount=50")).body.total).toBe(1);
+    expect((await request(app).get("/deals?store=yoxdur")).body.total).toBe(0);
+    expect((await request(app).get("/deals?store=A%20B")).status).toBe(400);
+  });
 });
 
 describe("bir market eyni malı bir neçə dəfə yazıbsa", () => {
